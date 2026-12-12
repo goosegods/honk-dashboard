@@ -1,0 +1,11 @@
+setup: npm ci
+checks:
+  - name: typecheck
+    command: npm run typecheck
+  - name: lint
+    command: npm run lint
+  - name: test
+    command: npm test
+  - name: build
+    command: npm run build
+network: [honkzero.com, registry.npmjs.org]
