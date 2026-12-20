@@ -8,6 +8,6 @@ const server = `http://localhost:${process.env.PORT ?? 8787}`;
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
-  server: { proxy: { "/auth": server, "/api": server } },
+  server: { proxy: { "/auth": { target: server, ws: true }, "/api": server } },
   test: { include: ["test/**/*.test.ts"] },
 });

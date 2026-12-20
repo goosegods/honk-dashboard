@@ -1,3 +1,4 @@
+import { checksHeader, relay, validTopic, waitForChecks, type Live } from "./live";
 import { Hono, type Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -5,6 +6,7 @@ import { challengeFor, randomToken, seal, unseal, type SignInState, type Tokens 
 import { discover, register, requestTokens, scope, type Metadata, type TokenResponse } from "./oauth";
 
 export type Config = {
+  live?: Live;
   sessionSecret: string;
   honkzeroUrl: string;
 };
@@ -15,8 +17,10 @@ const refreshMarginMs = 30_000;
 const sessionDays = 30;
 const refreshShareMs = 60_000;
 
-function toTokens(response: TokenResponse, previous?: Tokens): Tokens {
+function toTokens(response: TokenResponse, clientId: string, resource: string, previous?: Tokens): Tokens {
   return {
+    client_id: clientId,
+    resource,
     access_token: response.access_token,
     refresh_token: response.refresh_token ?? previous?.refresh_token ?? null,
     expires_at: Date.now() + (response.expires_in ?? 3600) * 1000,
@@ -26,6 +30,7 @@ function toTokens(response: TokenResponse, previous?: Tokens): Tokens {
 export function createApp(config: Config) {
   const app = new Hono();
   const baseUrl = config.honkzeroUrl.replace(/\/$/, "");
+  const resource = `${baseUrl}/api/v1`;
   let metadata: Promise<Metadata> | undefined;
   const clients = new Map<string, string>();
   const refreshes = new Map<string, { tokens: Promise<Tokens>; at: number }>();
@@ -57,8 +62,8 @@ export function createApp(config: Config) {
     let pending = refreshes.get(token);
     if (!pending) {
       const tokensPromise = getMetadata()
-        .then((meta) => requestTokens(meta, { grant_type: "refresh_token", refresh_token: token }))
-        .then((response) => toTokens(response, tokens));
+        .then((meta) => requestTokens(meta, { resource, client_id: tokens.client_id, grant_type: "refresh_token", refresh_token: token }))
+        .then((response) => toTokens(response, tokens.client_id, resource, tokens));
       tokensPromise.catch(() => refreshes.delete(token));
       pending = { tokens: tokensPromise, at: Date.now() };
       refreshes.set(token, pending);
@@ -68,7 +73,7 @@ export function createApp(config: Config) {
 
   const currentTokens = async (c: Context) => {
     const tokens = await unseal<Tokens>(config.sessionSecret, getCookie(c, sessionCookie));
-    if (!tokens) return null;
+    if (!tokens || tokens.resource !== resource) return null;
     if (tokens.expires_at - refreshMarginMs > Date.now()) return tokens;
     if (!tokens.refresh_token) {
       deleteCookie(c, sessionCookie, { path: "/" });
@@ -102,6 +107,7 @@ export function createApp(config: Config) {
       setCookie(c, signInCookie, await seal(config.sessionSecret, state), cookieOptions(c, "/auth", 600));
       const url = new URL(meta.authorization_endpoint);
       url.search = new URLSearchParams({
+        resource,
         response_type: "code",
         client_id: clientId,
         redirect_uri: redirectUri,
@@ -128,13 +134,14 @@ export function createApp(config: Config) {
       const issuer = query.get("iss");
       if (issuer && issuer !== meta.issuer) return c.redirect("/?signin=failed");
       const response = await requestTokens(meta, {
+        resource,
         grant_type: "authorization_code",
         code,
         client_id: pending.client_id,
         redirect_uri: pending.redirect_uri,
         code_verifier: pending.verifier,
       });
-      await saveSession(c, toTokens(response));
+      await saveSession(c, toTokens(response, pending.client_id, resource));
       return c.redirect("/");
     } catch {
       return c.redirect("/?signin=failed");
@@ -151,17 +158,28 @@ export function createApp(config: Config) {
     const tokens = await unseal<Tokens>(config.sessionSecret, getCookie(c, sessionCookie));
     deleteCookie(c, sessionCookie, { path: "/" });
     const token = tokens?.refresh_token ?? tokens?.access_token;
-    if (token) {
+    if (token && tokens?.resource === resource) {
       const meta = await getMetadata().catch(() => null);
       if (meta?.revocation_endpoint) {
         await fetch(meta.revocation_endpoint, {
           method: "POST",
           headers: { "content-type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ token }),
+          body: new URLSearchParams({ token, client_id: tokens.client_id }),
         }).catch(() => null);
       }
     }
     return c.body(null, 204);
+  });
+
+  app.get("/auth/live/:kind/:id", async (c) => {
+    if (!sameOrigin(c)) return c.body(null, 403);
+    const { kind, id } = c.req.param();
+    if (!config.live || !validTopic(kind, id) || new URL(c.req.url).search || c.req.header("upgrade")?.toLowerCase() !== "websocket") {
+      return c.body(null, 400);
+    }
+    const tokens = await unseal<Tokens>(config.sessionSecret, getCookie(c, sessionCookie));
+    if (!tokens || tokens.resource !== resource || tokens.expires_at <= Date.now()) return c.body(null, 401);
+    return config.live.upgrade(c, relay(config.live, baseUrl, tokens, kind, id));
   });
 
   app.all("/api/*", async (c) => {
@@ -181,11 +199,20 @@ export function createApp(config: Config) {
     const headers = new Headers({ authorization: `Bearer ${tokens.access_token}`, accept: "application/json" });
     const contentType = c.req.header("content-type");
     if (contentType) headers.set("content-type", contentType);
-    const upstream = await fetch(target, {
+    const init: RequestInit = {
+      signal: c.req.raw.signal,
+      redirect: "manual",
       method: c.req.method,
       headers,
       body: safeMethod ? undefined : await c.req.arrayBuffer(),
-    });
+    };
+    let upstream = await fetch(target, init);
+    const ticket = upstream.status === 503 && upstream.headers.get(checksHeader);
+    if (config.live && ticket && c.req.method === "GET" &&
+        await waitForChecks(config.live, baseUrl, tokens, ticket, c.req.raw.signal)) {
+      await upstream.body?.cancel();
+      upstream = await fetch(target, init);
+    }
     if (upstream.status === 401) deleteCookie(c, sessionCookie, { path: "/" });
     return c.body(await upstream.arrayBuffer(), upstream.status as ContentfulStatusCode, {
       "content-type": upstream.headers.get("content-type") ?? "application/json",

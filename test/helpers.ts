@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import type { Live } from "../server/live";
 import { createApp } from "../server/app";
 
 export const origin = "http://localhost:8787";
@@ -12,7 +13,7 @@ const metadata = {
 
 type Handler = (url: URL, init?: RequestInit) => Response | undefined;
 
-export function setup(options: { expiresIn?: number; extra?: Handler } = {}) {
+export function setup(options: { expiresIn?: number; extra?: Handler; live?: Live } = {}) {
   const calls: { url: URL; init?: RequestInit }[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input.toString());
@@ -31,7 +32,7 @@ export function setup(options: { expiresIn?: number; extra?: Handler } = {}) {
     return options.extra?.(url, init) ?? Response.json({ data: [] });
   });
   vi.stubGlobal("fetch", fetchMock);
-  const app = createApp({ sessionSecret: "test-secret", honkzeroUrl: "https://honkzero.test" });
+  const app = createApp({ live: options.live, sessionSecret: "test-secret", honkzeroUrl: "https://honkzero.test" });
   return { app, calls };
 }
 

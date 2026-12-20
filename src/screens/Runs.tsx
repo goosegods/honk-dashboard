@@ -1,14 +1,15 @@
 import { ExternalLink } from "lucide-react";
-import { useRef } from "react";
-import type { components } from "@/api/schema";
+import { useCallback, useEffect, useState } from "react";
+import { describeError, SignedOutError } from "@/api/client";
+import { liveRead } from "@/lib/live";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Marker } from "@/components/ui/marker";
-import { isActive, loadProgress, loadRuns, type RunRow } from "@/lib/runs";
-import { useAsync } from "@/lib/use-async";
+import { isActive, loadProgress, loadRuns, sortRuns, type Progress as ProgressData, type RunRow } from "@/lib/runs";
+import { useWork } from "@/lib/use-work";
 
-type Event = components["schemas"]["RunProgressEvent"];
+type RowProps = { run: RunRow; following: Set<string>; refresh: (id: string) => void; onSignedOut: () => void };
 
 const statusLabels: Record<RunRow["status"], string> = {
   queued: "Queued",
@@ -27,20 +28,46 @@ function tone(status: RunRow["status"]) {
   return isActive(status) ? ("running" as const) : ("idle" as const);
 }
 
-function Progress({ run }: { run: RunRow }) {
-  const events = useRef(new Map<string, Event>());
-  const cursor = useRef<string | undefined>(undefined);
-  const { data, error } = useAsync(async () => {
-    let page = await loadProgress(run.projectId, run.id, cursor.current);
-    for (;;) {
-      for (const event of page.events) events.current.set(event.id, event);
-      cursor.current = page.next_after ?? cursor.current;
-      if (!page.has_more || !page.next_after) break;
-      page = await loadProgress(run.projectId, run.id, page.next_after);
-    }
-    return { observation: page.observation, checkpoint: page.checkpoint, events: [...events.current.values()].slice(-5) };
-  }, 5000);
+function Progress({ run: { id, status, workspaceId }, refresh, following, onSignedOut }: RowProps) {
+  const [data, setData] = useState<ProgressData>();
+  const [error, setError] = useState<string>();
+  useEffect(() => {
+    let previous: ProgressData | undefined;
+    const subscription = liveRead(
+      ["run/" + id],
+      (signal) => loadProgress(id, previous, signal),
+      (result) => {
+        previous = result;
+        setData(result);
+        setError(undefined);
+        if (result.status !== status) refresh(workspaceId);
+      },
+      (reason) => {
+        if (reason instanceof SignedOutError) onSignedOut();
+        previous = undefined;
+        setData(undefined);
+        setError(describeError(reason));
+        refresh(workspaceId);
+      },
+      () => {
+        previous = undefined;
+        setData(undefined);
+        setError("Live access ended. Refresh to check access.");
+        refresh(workspaceId);
+      },
+      (hint) => {
+        if (hint === "ready") following.add(id);
+        if (hint === "denied" || hint === "offline") following.delete(id);
+        return hint === "denied";
+      },
+    );
+    return () => {
+      following.delete(id);
+      subscription.stop();
+    };
+  }, [id, status, workspaceId, refresh, following, onSignedOut]);
 
+  if (status !== "running") return null;
   if (error) return <p role="alert" className="text-failed">{error}</p>;
   if (!data) return <p className="text-muted-foreground">Loading progress…</p>;
   return (
@@ -65,7 +92,7 @@ function Progress({ run }: { run: RunRow }) {
   );
 }
 
-function Row({ run }: { run: RunRow }) {
+function Row({ run, refresh, following, onSignedOut }: RowProps) {
   const label = statusLabels[run.status];
   return (
     <li>
@@ -84,14 +111,19 @@ function Row({ run }: { run: RunRow }) {
             </a>
           </Button>
         </div>
-        {run.status === "running" && <Progress run={run} />}
+        {isActive(run.status) && <Progress key={run.status} run={run} following={following} refresh={refresh} onSignedOut={onSignedOut} />}
       </Card>
     </li>
   );
 }
 
 export function Runs({ onSignedOut }: { onSignedOut: () => void }) {
-  const { data, error, loading, reload } = useAsync(loadRuns, 15_000, onSignedOut);
+  const [following] = useState(() => new Set<string>());
+  const alreadyFollowing = useCallback((rows: RunRow[], hint: string) =>
+    hint.startsWith("feature:") && rows.some((row) => row.featureId === hint.slice(8) && following.has(row.id)),
+  [following]);
+  const { data: rows, error, loading, reload, refresh } = useWork(loadRuns, onSignedOut, alreadyFollowing);
+  const data = rows && sortRuns(rows).slice(0, 30);
   const active = data?.filter((run) => isActive(run.status)) ?? [];
   const recent = data?.filter((run) => !isActive(run.status)) ?? [];
 
@@ -106,14 +138,14 @@ export function Runs({ onSignedOut }: { onSignedOut: () => void }) {
         </Button>
       </div>
       {error && <p role="alert" className="text-failed">{error}</p>}
-      {loading && !data && <p className="text-muted-foreground">Loading…</p>}
-      {data && data.length === 0 && <p>No runs yet. Please start a build in Honkzero to see it here.</p>}
+      {loading && !data?.length && <p className="text-muted-foreground">Loading…</p>}
+      {data && !error && !loading && data.length === 0 && <p>No runs yet. Please start a build in Honkzero to see it here.</p>}
       {active.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-base font-medium">Running</h2>
           <ul className="space-y-3">
             {active.map((run) => (
-              <Row key={run.id} run={run} />
+              <Row key={run.id} following={following} run={run} refresh={refresh} onSignedOut={onSignedOut} />
             ))}
           </ul>
         </div>
@@ -123,7 +155,7 @@ export function Runs({ onSignedOut }: { onSignedOut: () => void }) {
           <h2 className="text-base font-medium">Recent</h2>
           <ul className="space-y-3">
             {recent.map((run) => (
-              <Row key={run.id} run={run} />
+              <Row key={run.id} following={following} run={run} refresh={refresh} onSignedOut={onSignedOut} />
             ))}
           </ul>
         </div>

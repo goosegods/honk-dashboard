@@ -11,6 +11,7 @@ describe("sign-in", () => {
 
     expect(response.status).toBe(302);
     expect(target.origin + target.pathname).toBe("https://honkzero.test/oauth/authorize");
+    expect(target.searchParams.get("resource")).toBe("https://honkzero.test/api/v1");
     expect(target.searchParams.get("client_id")).toBe("client-1");
     expect(target.searchParams.get("redirect_uri")).toBe(`${origin}/auth/callback`);
     expect(target.searchParams.get("code_challenge_method")).toBe("S256");
@@ -27,6 +28,7 @@ describe("sign-in", () => {
     expect(callback.headers.get("location")).toBe("/");
     const exchange = calls.find((call) => call.url.pathname === "/oauth/token");
     const form = new URLSearchParams(exchange?.init?.body as URLSearchParams);
+    expect(form.get("resource")).toBe("https://honkzero.test/api/v1");
     expect(form.get("grant_type")).toBe("authorization_code");
     expect(form.get("code")).toBe("code-1");
     const challenge = new URL(login.headers.get("location") as string).searchParams.get("code_challenge");

@@ -232,7 +232,7 @@ export interface paths {
             path: {
                 /** @description ID or slug of the workspace, or ~ for your personal workspace. */
                 reference: components["parameters"]["WorkspaceReference"];
-                /** @description Kind of work the workflow runs. Only feature today. */
+                /** @description Kind of work for the workspace default. */
                 kind: components["parameters"]["WorkflowKind"];
             };
             cookie?: never;
@@ -261,7 +261,7 @@ export interface paths {
             path: {
                 /** @description ID or slug of the workspace, or ~ for your personal workspace. */
                 reference: components["parameters"]["WorkspaceReference"];
-                /** @description Kind of work the workflow runs. Only feature today. */
+                /** @description Kind of work for the workspace default. */
                 kind: components["parameters"]["WorkflowKind"];
             };
             cookie?: never;
@@ -273,29 +273,6 @@ export interface paths {
          * @description Validate a proposed default and list the visible projects that would inherit it.
          */
         post: operations["createWorkspaceWorkflowPreview"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/workspaces/{reference}/transfers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID or slug of the workspace, or ~ for your personal workspace. */
-                reference: components["parameters"]["WorkspaceReference"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List project transfers
-         * @description List pending transfers into a workspace, newest first. Team admins only.
-         */
-        get: operations["listProjectTransfers"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -422,10 +399,10 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Rename a team
-         * @description Change a team's slug. A team that changed since you read it conflicts. Team admins only.
+         * Rename a shared workspace
+         * @description Change the display name or URL handle of a shared workspace without renaming its teams.
          */
-        patch: operations["renameWorkspace"];
+        patch: operations["updateSharedWorkspace"];
         trace?: never;
     };
     "/account": {
@@ -746,7 +723,7 @@ export interface paths {
         };
         /**
          * List persona memories
-         * @description List what agents noted in your projects for your persona, newest first. With workspace, a team's, for members who can edit its persona.
+         * @description List what agents noted in your repositories for your persona. With workspace, a team's, for members who can edit its persona.
          */
         get: operations["listPersonaMemories"];
         put?: never;
@@ -993,7 +970,7 @@ export interface paths {
         };
         /**
          * List your runners
-         * @description List your connected runners, how many agent steps each runs at once and how loaded its computer is.
+         * @description List your connected runners, each one's sharing mode and what it last reported.
          */
         get: operations["listRunners"];
         put?: never;
@@ -1020,12 +997,16 @@ export interface paths {
         get: operations["showRunner"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a runner
+         * @description Disconnect a runner once its running attempts finish, or after stopping them. Needs write scope.
+         */
+        delete: operations["deleteRunner"];
         options?: never;
         head?: never;
         /**
          * Update a runner
-         * @description Set max_concurrent_steps, the most agent steps the runner runs at once (at least 1). Running steps are never stopped. Needs write scope.
+         * @description Set a runner's sharing mode: private, teams or teammates. Needs write scope or the runner's OAuth token.
          */
         patch: operations["updateRunner"];
         trace?: never;
@@ -1137,26 +1118,6 @@ export interface paths {
          * @description Get a workspace member by username.
          */
         get: operations["getSharedWorkspaceMemberByPath"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/teams": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List teams
-         * @description List the teams you can access in a workspace.
-         */
-        get: operations["listTeams"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1289,7 +1250,8 @@ export interface paths {
             header?: never;
             path: {
                 shared_workspace_id: string;
-                team: string;
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
             };
             cookie?: never;
         };
@@ -1470,7 +1432,862 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/connection/projects": {
+    "/workspaces/{workspace}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get team or personal usage
+         * @description Get a team's or personal workspace's run count, orchestration time and token usage by provider and model. Null means unknown.
+         */
+        get: operations["getUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/context/intent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update instructions
+         * @description Save a revision of a team's or personal workspace's instructions.
+         */
+        patch: operations["updateInstructions"];
+        trace?: never;
+    };
+    "/workspaces/{workspace}/entry-skill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get the Honkzero entry skill
+         * @description Download the built-in Honkzero entry skill for a team or personal workspace.
+         */
+        get: operations["getEntrySkill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Check readiness
+         * @description Check whether a team or personal workspace, its repositories and capabilities are ready for work. Inspects up to 100 repositories.
+         */
+        get: operations["inspectReadiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/default-agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the default agent
+         * @description Set the agent a team's or personal workspace's work uses when a request names none.
+         */
+        put: operations["setDefaultAgent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/current-feature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get the current feature
+         * @description Get the caller's current feature and activity in a team or personal workspace, or null if no selection is visible.
+         */
+        get: operations["getCurrentFeature"];
+        /**
+         * Switch the current feature
+         * @description Make a feature the caller's current feature in a team or personal workspace. Needs a personal token or OAuth sign-in.
+         */
+        put: operations["setCurrentFeature"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/goals/{goal_id}/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List goal measurements
+         * @description List a goal's measurements, newest first.
+         */
+        get: operations["listProjectGoalMeasurements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List goals
+         * @description List a team's goals, newest first, with their recent measurements.
+         */
+        get: operations["listProjectGoals"];
+        put?: never;
+        /**
+         * Create a goal
+         * @description Create a goal that Honkzero measures from a team's runs on a daily or weekly cadence.
+         */
+        post: operations["createProjectGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/goals/{goal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a goal
+         * @description Get a goal with its recent measurements.
+         */
+        get: operations["getProjectGoal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a goal
+         * @description Rename a goal, change its target or cadence, or pause or resume its measurements.
+         */
+        patch: operations["updateProjectGoal"];
+        trace?: never;
+    };
+    "/workspaces/{workspace}/runner-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a runner request
+         * @description Create a request for a cloud runner whose approval link only the requester sees.
+         */
+        post: operations["createRunnerRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a GitHub repository
+         * @description Add a GitHub repository to a team or personal workspace after checking GitHub App access and your read access.
+         */
+        post: operations["createRepository"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team}/tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get team issue tracking
+         * @description Get the team’s tracking policy and the visible GitHub issues for an optional feature.
+         */
+        get: operations["getTeamTracking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update team issue tracking
+         * @description Set where GitHub issues track delivery or link an existing issue for a feature.
+         */
+        patch: operations["updateTeamTracking"];
+        trace?: never;
+    };
+    "/teams/{team}/repositories/{repository}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a repository from a team
+         * @description Remove a repository from one team, keeping it in the workspace and preserving past work.
+         */
+        delete: operations["deleteTeamRepository"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team}/writing-skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List a team's writing skills
+         * @description List the persona skill a build follows for its commit message and pull request text, and the level each comes from.
+         */
+        get: operations["listTeamWritingSkills"];
+        /**
+         * Update a team's writing skills
+         * @description Choose the persona skill for the commit message or the pull request text; null inherits. Needs write scope.
+         */
+        put: operations["updateTeamWritingSkills"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team}/approver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get your team review opt-in
+         * @description Get whose pull requests your runner may approve in this team.
+         */
+        get: operations["getTeamApprover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update your team review opt-in
+         * @description Choose whose pull requests your runner may approve in this team. Needs write and admin scope.
+         */
+        patch: operations["updateTeamApprover"];
+        trace?: never;
+    };
+    "/teams/{team}/changelog-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a changelog entry
+         * @description Draft a team changelog entry about a delivered run, or a correction or rollback of a published entry.
+         */
+        post: operations["createChangelogEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team}/changelog-entries/{changelog_entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                changelog_entry_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a team changelog entry
+         * @description Get a team changelog entry in any status.
+         */
+        get: operations["getTeamChangelogEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team}/changelog-entries/{changelog_entry_id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                changelog_entry_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a changelog entry
+         * @description Publish a drafted entry, or wait as awaiting_rollout until its required rollout is verified.
+         */
+        post: operations["createChangelogPublication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team}/changelog-publishing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get changelog publishing
+         * @description Get whether agents may publish the team's changelog entries.
+         */
+        get: operations["getChangelogPublishing"];
+        /**
+         * Update changelog publishing
+         * @description Turn the team's changelog publishing off or back on.
+         */
+        put: operations["updateChangelogPublishing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team}/workflows/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+                kind: components["parameters"]["ProjectWorkflowKind"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a team workflow
+         * @description Get the effective team workflow, including inherited steps, agents, review rounds, personas and gates.
+         */
+        get: operations["getTeamWorkflow"];
+        /**
+         * Save a team workflow revision
+         * @description Save a team workflow override for future runs, with admin scope required to loosen a gate.
+         */
+        put: operations["setTeamWorkflow"];
+        post?: never;
+        /**
+         * Restore team workflow inheritance
+         * @description Return a team to its inherited workflow for future runs.
+         */
+        delete: operations["deleteTeamWorkflow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team}/workflows/{kind}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+                kind: components["parameters"]["ProjectWorkflowKind"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a team workflow revision
+         * @description Validate a workflow without saving it and return the revision it would save, with max_review_rounds as the worst case.
+         */
+        post: operations["previewTeamWorkflow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/workflows/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+                /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+                kind: components["parameters"]["ProjectWorkflowKind"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a repository workflow
+         * @description Get the effective repository workflow, including inherited steps, agents, review rounds, personas and gates.
+         */
+        get: operations["getRepositoryWorkflow"];
+        /**
+         * Save a repository workflow revision
+         * @description Save a repository workflow override for future runs, with admin scope required to loosen a gate.
+         */
+        put: operations["setRepositoryWorkflow"];
+        post?: never;
+        /**
+         * Restore repository workflow inheritance
+         * @description Return a repository to its inherited workflow for future runs.
+         */
+        delete: operations["deleteRepositoryWorkflow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/workflows/{kind}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+                /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+                kind: components["parameters"]["ProjectWorkflowKind"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a repository workflow revision
+         * @description Validate a workflow without saving it and return the revision it would save, with max_review_rounds as the worst case.
+         */
+        post: operations["previewRepositoryWorkflow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Check a repository's GitHub connection
+         * @description Check a repository's GitHub identity and App access without changing its connection.
+         */
+        get: operations["inspectRepositoryConnection"];
+        /**
+         * Link a repository to GitHub
+         * @description Link a repository to a GitHub repository you can push to.
+         */
+        put: operations["linkRepository"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/github/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a repository's GitHub link
+         * @description Check a repository against GitHub and save a confirmed rename or transfer.
+         */
+        post: operations["checkRepository"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/feedback-reviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List a repository's feedback reviewers
+         * @description List the reviewers whose verified pull request feedback revises automatically.
+         */
+        get: operations["listFeedbackReviewers"];
+        put?: never;
+        /**
+         * Add a feedback reviewer
+         * @description Revise automatically from a reviewer's verified, low-risk pull request feedback. Needs admin scope.
+         */
+        post: operations["createFeedbackReviewer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/feedback-reviewers/{reviewer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+                reviewer_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a feedback reviewer
+         * @description Stop revising automatically from a reviewer's feedback.
+         */
+        delete: operations["deleteFeedbackReviewer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/context/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a fact correction
+         * @description Record a correction to a fact in a repository's latest saved context.
+         */
+        post: operations["createContextCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/checkouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List repository checkouts
+         * @description List your local checkouts of a repository.
+         */
+        get: operations["listRepositoryCheckouts"];
+        put?: never;
+        /**
+         * Create a repository checkout
+         * @description Register a local checkout of a repository on a device.
+         */
+        post: operations["createRepositoryCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runner-requests/{runner_request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_request_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a runner request
+         * @description Get a runner request's status, approval link and readiness.
+         */
+        get: operations["getRunnerRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkouts/{checkout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a repository checkout
+         * @description Remove a checkout registration and keep the files on the device.
+         */
+        delete: operations["deleteRepositoryCheckout"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a team
+         * @description Get a team and its settings.
+         */
+        get: operations["getTeam"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename a team
+         * @description Change a team’s slug without changing the workspace name or handle.
+         */
+        patch: operations["renameTeam"];
+        trace?: never;
+    };
+    "/teams/{team}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get team context
+         * @description Get how the team's repositories you can read relate, and the team's intent.
+         */
+        get: operations["getTeamContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a team
+         * @description Restore a deleted Business team and its work as a workspace admin.
+         */
+        post: operations["restoreTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams": {
         parameters: {
             query?: never;
             header?: never;
@@ -1478,12 +2295,2195 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List projects
-         * @description List the projects this credential can access, with their repositories and capabilities.
+         * List teams
+         * @description List the teams you can access.
          */
-        get: operations["listWorkProjects"];
+        get: operations["listTeams"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/deployments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List manual deployments
+         * @description List the 50 newest manual deployments for a repository.
+         */
+        get: operations["listRepositoryDeployments"];
+        put?: never;
+        /**
+         * Record a manual deployment
+         * @description Reserve a merge before deploying or report its rollout without running a command.
+         */
+        post: operations["createRepositoryDeployment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/gardening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get repository gardening
+         * @description Show your recent gardening passes and evidence gaps.
+         */
+        get: operations["getRepositoryGardening"];
+        put?: never;
+        /**
+         * Start a gardening pass
+         * @description Investigate the default branch once with an optional focus.
+         */
+        post: operations["startGardening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change recurring gardening
+         * @description Approve a verified gardening definition for one repository, pause it, resume it or revoke access.
+         */
+        patch: operations["updateRepositoryGardening"];
+        trace?: never;
+    };
+    "/repositories/{repository}/gardening/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List gardening findings
+         * @description List repository findings by discovery date with evidence from your own passes.
+         */
+        get: operations["listGardeningFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/gardening/findings/{finding}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+                finding: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Triage a gardening finding
+         * @description Defer, dismiss or retain a finding for this repository.
+         */
+        patch: operations["updateGardeningFinding"];
+        trace?: never;
+    };
+    "/repositories/{repository}/ship-runners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List ship runners
+         * @description List the computers that deploy a repository's merges.
+         */
+        get: operations["listShipRunners"];
+        put?: never;
+        /**
+         * Add a ship runner
+         * @description Deploy a repository's merges from one of your own computers.
+         */
+        post: operations["createShipRunner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/ship-runners/{runner_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+                runner_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a ship runner
+         * @description Stop deploying a repository's merges from a computer.
+         */
+        delete: operations["deleteShipRunner"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a repository
+         * @description Get a repository and the teams that have it.
+         */
+        get: operations["getRepository"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove a repository
+         * @description Detach a repository from its workspace, keeping its features and runs for when it's added again.
+         */
+        delete: operations["deleteRepository"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a repository
+         * @description Replace the teams whose members may add ship runners to a repository.
+         */
+        patch: operations["updateRepository"];
+        trace?: never;
+    };
+    "/repositories/{repository}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get repository context
+         * @description Get a repository's saved context, corrections and intent without starting work.
+         */
+        get: operations["getRepositoryContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List repositories
+         * @description List repositories in your workspaces that you can read on GitHub, or every repository in a team.
+         */
+        get: operations["listRepositories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/command-changes/{command_change_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                command_change_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or stop a honkzero.yml change
+         * @description Approve or stop a pending honkzero.yml change. Needs decide and admin scope from a team admin.
+         */
+        post: operations["decideCommandChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/command-changes/{command_change_id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                command_change_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a honkzero.yml change approval
+         * @description Create a single-use approval link a workspace admin opens in the browser. Expires after 10 minutes.
+         */
+        post: operations["createCommandChangeApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/command-changes/{command_change_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                command_change_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a honkzero.yml change
+         * @description Get a honkzero.yml change with what was approved before and what it describes now.
+         */
+        get: operations["getCommandChange"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List pending decisions
+         * @description List brief questions, current build decisions and your task approvals across accessible teams and personal workspaces.
+         */
+        get: operations["listDecisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List a run's steps
+         * @description List a run's steps, newest first.
+         */
+        get: operations["listRunSteps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/steps/{step_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+                step_id: components["parameters"]["RunStepId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a run step
+         * @description Get a run step with its checks, changed files, usage and publication.
+         */
+        get: operations["getRunStep"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/steps/{step_id}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+                step_id: components["parameters"]["RunStepId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a run step diff
+         * @description Read a file patch or revision-pinned raw pages of up to 64 KiB.
+         */
+        get: operations["getRunStepDiff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry or restart a run
+         * @description Retry a step, add explicit checks at a review stop, or restart from the latest default-branch commit.
+         */
+        post: operations["retryRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/context-reinspections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List context reinspections
+         * @description List the linked reinspection for a completed step.
+         */
+        get: operations["listRunContextReinspections"];
+        put?: never;
+        /**
+         * Create a context reinspection
+         * @description Start a linked read-only investigation using the original runner and commit.
+         */
+        post: operations["createRunContextReinspection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/steps/{step_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+                step_id: components["parameters"]["RunStepId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry a run step
+         * @description Only the requester can retry a failed or stopped step, including on.shipped without repeating the release.
+         */
+        post: operations["retryRunStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/steps/{step_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+                step_id: components["parameters"]["RunStepId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a run step
+         * @description Ask the connected computer to stop a pending or running step. Only the person who started the run can stop it.
+         */
+        post: operations["stopRunStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a run
+         * @description Stop a run and close it, whatever it waits for. Only the person who started the run can stop it.
+         */
+        post: operations["stopRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List a run's decisions
+         * @description List a run's gate decisions, newest first. A pending decision is a gate the run waits at.
+         */
+        get: operations["listRunDecisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/decisions/{decision_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+                decision_id: components["parameters"]["RunDecisionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Pass a run's gate
+         * @description Record an outcome at a gate the run waits at. The decision must be pending, its proposal_revision current, and a deploy approval's deploy_digest current.
+         */
+        patch: operations["decideRun"];
+        trace?: never;
+    };
+    "/runs/{run_id}/decisions/{decision_id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+                decision_id: components["parameters"]["RunDecisionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a decision approval link
+         * @description Create a single-use browser link, valid for 10 minutes, to decide a run's pending after_rounds, human_review, keep, merge, deploy, ship or verify decision.
+         */
+        post: operations["createRunDecisionApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List a run's findings
+         * @description List a run's review findings, newest first.
+         */
+        get: operations["listRunFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/findings/{finding_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss a persona review's finding
+         * @description Dismiss a finding from the latest review round of a run your persona facet reviewed, and propose a "Don't flag" rule.
+         */
+        post: operations["dismissRunFinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/review-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List review feedback
+         * @description List imported feedback and its assessments for a run’s pull request.
+         */
+        get: operations["listRunReviewFeedback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/review-feedback/refreshes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import review feedback
+         * @description Import submitted reviews, inline comments, and conversation comments from a run’s linked pull request.
+         */
+        post: operations["createRunReviewFeedbackRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/review-feedback/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List feedback assessments
+         * @description List automatic assessments of new feedback on a run’s pull request, newest first.
+         */
+        get: operations["listRunReviewFeedbackRounds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/review-feedback/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revise from assessed feedback
+         * @description Start a revision of a run’s pull request from an assessment’s actionable findings.
+         */
+        post: operations["createRunReviewFeedbackRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/review-feedback/{feedback_version_id}/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+                /** @description Imported feedback version ID. */
+                feedback_version_id: components["parameters"]["ReviewFeedbackVersionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a feedback assessment
+         * @description Record a disposition and its evidence for a feedback version and pull request head.
+         */
+        post: operations["createRunReviewFeedbackAssessment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List a run's activity
+         * @description List a run's activity in recorded order.
+         */
+        get: operations["listRunActivities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a run's usage
+         * @description Get a run's orchestration time and token usage by provider and model. Null means unknown, not zero.
+         */
+        get: operations["getRunUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a run's progress
+         * @description Get a run's build step log, latest observation and progress checkpoint.
+         */
+        get: operations["getRunProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Steer a run with feedback
+         * @description Send feedback to a run's build. It starts a revision once the build finishes. The requester can link an open review assessment to send it once.
+         */
+        post: operations["addRunFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a run
+         * @description Get a run with up to 100 of its steps and its next step.
+         */
+        get: operations["getRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Take over a run
+         * @description Take over steering an open feature run on a project your team owns.
+         */
+        patch: operations["updateRun"];
+        trace?: never;
+    };
+    "/features/{feature_id}/spec": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a feature spec
+         * @description Read the original feature’s private working spec from any of its changes.
+         */
+        get: operations["getFeatureSpec"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a feature spec
+         * @description Save a new version of the private working spec without changing any build or approval.
+         */
+        patch: operations["updateFeatureSpec"];
+        trace?: never;
+    };
+    "/features/{feature_id}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start independent builds
+         * @description Queue approved changes in the same feature thread together, or queue none.
+         */
+        post: operations["createFeaturePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/implementation/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare a build
+         * @description Prepare a build without starting it; name the repository_id when the feature has several remaining repositories.
+         */
+        post: operations["prepareFeatureBuild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List a feature's brief revisions
+         * @description List a feature's brief revisions, newest first.
+         */
+        get: operations["listFeatureRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List a feature's feedback
+         * @description List a feature's feedback, newest first.
+         */
+        get: operations["listFeatureFeedback"];
+        put?: never;
+        /**
+         * Create feature feedback
+         * @description Add feedback to a feature or its current build. Feedback on an active build needs build scope.
+         */
+        post: operations["createFeatureFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a feature question
+         * @description Start a runner answering a question about a feature or one of its runs, without changing anything.
+         */
+        post: operations["createFeatureQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get publication inputs
+         * @description Get publication readiness, history and draft inputs.
+         */
+        get: operations["inspectFeaturePublication"];
+        put?: never;
+        /**
+         * Publish a kept change
+         * @description Request a pull request for the kept proposal from the caller's connected computer.
+         */
+        post: operations["requestFeaturePublication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/publication/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check pull request text
+         * @description Check pull request text against the publishing rules, such as length and no Honkzero IDs, without saving.
+         */
+        post: operations["checkFeaturePublicationText"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/publication/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a publication
+         * @description Request a stop of a publication. Its publisher can stop it, and the requester can stop a queued rebuild of their work.
+         */
+        post: operations["stopFeaturePublication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Prepare an external completion
+         * @description Get the draft inputs and blockers for recording work completed elsewhere.
+         */
+        get: operations["prepareExternalFeatureCompletion"];
+        put?: never;
+        /**
+         * Record an external completion
+         * @description Close a feature with the merged pull request and evidence of work done outside Honkzero. Honkzero doesn't verify it.
+         */
+        post: operations["recordExternalFeatureCompletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/human-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a human review
+         * @description Get who can decide a proposal's human review, the decisions so far and the inputs for a decision.
+         */
+        get: operations["inspectHumanReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/pull-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List feature pull requests
+         * @description List a feature's pull requests, one per repository.
+         */
+        get: operations["listFeaturePullRequests"];
+        put?: never;
+        /**
+         * Create a feature pull request
+         * @description Publish the feature's kept change as a pull request.
+         */
+        post: operations["createFeaturePullRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/pull-requests/{pull_request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+                pull_request_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a feature pull request
+         * @description Get one of a feature's pull requests and whether it can merge.
+         */
+        get: operations["getFeaturePullRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a feature pull request
+         * @description Publish a newer kept change, new text or current review findings to the feature's pull request.
+         */
+        patch: operations["updateFeaturePullRequest"];
+        trace?: never;
+    };
+    "/features/{feature_id}/repositories/{repository}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Drop a feature repository
+         * @description Drop a repository from a feature and stop its open builds if you can stop them all.
+         */
+        delete: operations["deleteFeatureRepository"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get outcome inputs
+         * @description Get the proposal, target and permitted outcomes. Record the outcome on the run's pending keep decision.
+         */
+        get: operations["inspectFeatureOutcome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/merge-readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get merge readiness
+         * @description Inspect one current build's findings, checks, brief and pull request without approving it.
+         */
+        get: operations["getFeatureMergeReadiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/code-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get code review inputs
+         * @description Get the target, inputs and blockers for requesting a code review.
+         */
+        get: operations["inspectCodeReview"];
+        put?: never;
+        /**
+         * Request a code review
+         * @description Request an independent review of the current build, or with until_clean repeat review and revision until a review is clean. A follow-up round needs fix references or counterevidence. until_clean also needs build and decide scopes.
+         */
+        post: operations["requestCodeReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/implementation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get build inputs
+         * @description Get the sources, prompt and blockers for building a feature.
+         */
+        get: operations["inspectImplementation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/implementation/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a build plan
+         * @description Validate a build plan without starting it.
+         */
+        post: operations["previewImplementation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a feature
+         * @description Restore a deleted feature with its brief revisions and feedback.
+         */
+        post: operations["restoreFeature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/features/{feature_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a feature
+         * @description Get a feature's brief, delivery status and next step, with feedback and evidence in the detailed view.
+         */
+        get: operations["getFeature"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a feature
+         * @description Delete a feature that hasn't been built; a built feature can only be rejected.
+         */
+        delete: operations["deleteFeature"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a feature
+         * @description Update brief fields or repositories. Send expected_version from a fresh read and only the fields you are changing.
+         */
+        patch: operations["updateFeature"];
+        trace?: never;
+    };
+    "/features/{feature_id}/feedback/{feedback_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+                feedback_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Queue or dismiss feedback
+         * @description Queue on-hold feedback again or dismiss unapplied feedback. Only the person who started the current build can change it.
+         */
+        patch: operations["updateFeatureFeedback"];
+        trace?: never;
+    };
+    "/teams/{team}/runner-trust-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List trusted GitHub Actions workflows
+         * @description List the team's active GitHub Actions trust policies, oldest first.
+         */
+        get: operations["listTeamRunnerTrustPolicies"];
+        put?: never;
+        /**
+         * Trust a GitHub Actions workflow
+         * @description Trust a GitHub Actions workflow to start cloud runner sessions without pairing.
+         */
+        post: operations["createTeamRunnerTrustPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{team}/runner-trust-policies/{runner_trust_policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                runner_trust_policy_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a trusted GitHub Actions workflow
+         * @description Stop trusting a GitHub Actions workflow and end its live cloud runner sessions.
+         */
+        delete: operations["revokeTeamRunnerTrustPolicy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/runner-trust-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List trusted GitHub Actions workflows
+         * @description List the workspace's active GitHub Actions trust policies, oldest first.
+         */
+        get: operations["listWorkspaceRunnerTrustPolicies"];
+        put?: never;
+        /**
+         * Trust a GitHub Actions workflow
+         * @description Trust a GitHub Actions workflow to start cloud runner sessions without pairing.
+         */
+        post: operations["createWorkspaceRunnerTrustPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/runner-trust-policies/{runner_trust_policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                runner_trust_policy_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a trusted GitHub Actions workflow
+         * @description Stop trusting a GitHub Actions workflow and end its live cloud runner sessions.
+         */
+        delete: operations["revokeWorkspaceRunnerTrustPolicy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/governance-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List governance events
+         * @description List governance events in a workspace, newest first: loosened gates, auto-merge changes, autopilots, review-round decisions, trust policies, sibling read approvals, removed repositories, deploy and honkzero.yml changes.
+         */
+        get: operations["listProjectEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/command-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List honkzero.yml changes
+         * @description List honkzero.yml changes that need a project admin's approval, newest first.
+         */
+        get: operations["listCommandChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a task
+         * @description Create a read-only, report-only task that runs on a connected computer once the person approves it.
+         */
+        post: operations["createTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List runs
+         * @description List runs, newest first. Filter by feature, status or kind.
+         */
+        get: operations["listRuns"];
+        put?: never;
+        /**
+         * Start a run
+         * @description Start a run that builds a feature's current brief, with the inputs from its build preparation.
+         */
+        post: operations["startRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/brief-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a screenshot
+         * @description Save a private screenshot for a new feature in one repository.
+         */
+        post: operations["createBriefImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/pull-request-adoptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adopt a pull request
+         * @description Run the gate on an open pull request written outside Honkzero.
+         */
+        post: operations["createPullRequestAdoption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/features/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare a feature from a title
+         * @description Prepare capture inputs for a title-only feature without saving.
+         */
+        post: operations["prepareFeatureCapture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/features/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a feature draft
+         * @description Start a runner drafting a brief, for a new feature from a request or as a redraft of a saved one with direction.
+         */
+        post: operations["createFeatureDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List features
+         * @description List features in a workspace, newest first, across the teams you reach.
+         */
+        get: operations["listFeatures"];
+        put?: never;
+        /**
+         * Capture a feature
+         * @description Save a feature brief without starting work. It becomes the caller's current feature in the project.
+         */
+        post: operations["createFeature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/teams/{team}/governance-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List team governance events
+         * @description List a team's governance events, newest first.
+         */
+        get: operations["listTeamEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/teams/{team}/command-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List team honkzero.yml changes
+         * @description List a team's honkzero.yml changes that need a project admin's approval, newest first.
+         */
+        get: operations["listTeamCommandChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/teams/{team}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a team task
+         * @description Create a read-only, report-only task in a team that runs once the person approves it.
+         */
+        post: operations["createTeamTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/teams/{team}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List team runs
+         * @description List a team's runs, newest first. Filter by feature, status or kind.
+         */
+        get: operations["listTeamRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/teams/{team}/brief-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a team screenshot
+         * @description Save a private screenshot for a new feature in one repository.
+         */
+        post: operations["createTeamBriefImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/teams/{team}/pull-request-adoptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adopt a team pull request
+         * @description Run the gate on an open pull request written outside Honkzero, in a team.
+         */
+        post: operations["createTeamPullRequestAdoption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/teams/{team}/features/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare a team feature from a title
+         * @description Prepare capture inputs for a title-only feature in a team without saving.
+         */
+        post: operations["prepareTeamFeatureCapture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/teams/{team}/features/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a team feature draft
+         * @description Start a runner drafting a brief for a new feature in a team.
+         */
+        post: operations["createTeamFeatureDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/teams/{team}/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List team features
+         * @description List a team's features, newest first.
+         */
+        get: operations["listTeamFeatures"];
+        put?: never;
+        /**
+         * Capture a team feature
+         * @description Save a feature brief in a team without starting work.
+         */
+        post: operations["createTeamFeature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/repositories/{repository}/governance-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List repository governance events
+         * @description List a repository's governance events, newest first.
+         */
+        get: operations["listRepositoryEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/repositories/{repository}/command-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List repository honkzero.yml changes
+         * @description List a repository's honkzero.yml changes that need a project admin's approval, newest first.
+         */
+        get: operations["listRepositoryCommandChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/repositories/{repository}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a repository task
+         * @description Create a read-only, report-only task in a repository that runs once the person approves it.
+         */
+        post: operations["createRepositoryTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/repositories/{repository}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List repository runs
+         * @description List a repository's runs, newest first. Filter by feature, status or kind.
+         */
+        get: operations["listRepositoryRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/repositories/{repository}/brief-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a repository screenshot
+         * @description Save a private screenshot for a new feature in one repository.
+         */
+        post: operations["createRepositoryBriefImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/repositories/{repository}/pull-request-adoptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adopt a repository pull request
+         * @description Run the gate on an open pull request written outside Honkzero, in a repository.
+         */
+        post: operations["createRepositoryPullRequestAdoption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/repositories/{repository}/features/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare a repository feature from a title
+         * @description Prepare capture inputs for a title-only feature in a repository without saving.
+         */
+        post: operations["prepareRepositoryFeatureCapture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/repositories/{repository}/features/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a repository feature draft
+         * @description Start a runner drafting a brief for a new feature in a repository.
+         */
+        post: operations["createRepositoryFeatureDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/repositories/{repository}/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List repository features
+         * @description List a repository's features, newest first.
+         */
+        get: operations["listRepositoryFeatures"];
+        put?: never;
+        /**
+         * Capture a repository feature
+         * @description Save a feature brief in a repository without starting work.
+         */
+        post: operations["createRepositoryFeature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{repository}/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transfer a repository
+         * @description Move a personal repository to a workspace, or move it with its work to an explicitly chosen team.
+         */
+        post: operations["createRepositoryTransfer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1532,2276 +4532,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/features/{feature_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a feature by ID
-         * @description Get a feature in any project this credential can access, from its ID alone.
-         */
-        get: operations["getFeatureById"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/runs/{run_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a run by ID
-         * @description Get a run in any project this credential can access, from its ID alone.
-         */
-        get: operations["getRunById"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/repositories/{repository_id}/github": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * Check a repository's GitHub connection
-         * @description Check a repository's GitHub identity and App access without changing its connection.
-         */
-        get: operations["inspectRepositoryConnection"];
-        /**
-         * Link a repository to GitHub
-         * @description Link a project's repository to a GitHub repository you can push to.
-         */
-        put: operations["linkProjectRepository"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/repositories/{repository_id}/ship-runners": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * List a repository's ship runners
-         * @description List the computers that deploy a project repository's merges.
-         */
-        get: operations["listShipRunners"];
-        put?: never;
-        /**
-         * Add a ship runner
-         * @description Deploy a project repository's merges from one of your own computers. Needs write scope and a shipping team.
-         */
-        post: operations["createShipRunner"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/repositories/{repository_id}/ship-runners/{runner_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
-                runner_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove a ship runner
-         * @description Stop deploying a project repository's merges from a computer. Its owner or a project admin can remove it.
-         */
-        delete: operations["deleteShipRunner"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/repositories/{repository_id}/feedback-reviewers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * List a repository's feedback reviewers
-         * @description List the reviewers whose verified pull request feedback revises automatically.
-         */
-        get: operations["listFeedbackReviewers"];
-        put?: never;
-        /**
-         * Add a feedback reviewer
-         * @description Revise automatically from a reviewer's verified, low-risk pull request feedback. Needs admin scope.
-         */
-        post: operations["createFeedbackReviewer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/repositories/{repository_id}/feedback-reviewers/{reviewer_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
-                reviewer_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove a feedback reviewer
-         * @description Stop revising automatically from a reviewer's feedback.
-         */
-        delete: operations["deleteFeedbackReviewer"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/shipping-teams": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List a project's shipping teams
-         * @description List the teams whose members may add ship runners; none means project admins only.
-         */
-        get: operations["listShippingTeams"];
-        /**
-         * Update a project's shipping teams
-         * @description Replace the teams whose members may add ship runners. Needs write and admin scope.
-         */
-        put: operations["updateShippingTeams"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/writing-skills": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List a project's writing skills
-         * @description List the persona skill a build follows for its commit message and pull request text, and the level each comes from.
-         */
-        get: operations["listProjectWritingSkills"];
-        /**
-         * Update a project's writing skills
-         * @description Choose the persona skill for the commit message or the pull request text; null inherits. Needs write scope.
-         */
-        put: operations["updateProjectWritingSkills"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/changelog-entries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a changelog entry
-         * @description Draft a team changelog entry about a delivered run, or a correction or rollback of a published entry.
-         */
-        post: operations["createChangelogEntry"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/changelog-entries/{changelog_entry_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                changelog_entry_id: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a project changelog entry
-         * @description Get a changelog entry about this project in any status.
-         */
-        get: operations["getProjectChangelogEntry"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/changelog-entries/{changelog_entry_id}/publication": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                changelog_entry_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Publish a changelog entry
-         * @description Publish a drafted entry, or wait as awaiting_rollout until its required rollout is verified.
-         */
-        post: operations["createChangelogPublication"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/changelog-publishing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get changelog publishing
-         * @description Get whether agents may publish changelog entries for this project.
-         */
-        get: operations["getChangelogPublishing"];
-        /**
-         * Update changelog publishing
-         * @description Turn changelog publishing off or back on for a team project.
-         */
-        put: operations["updateChangelogPublishing"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/usage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get project usage
-         * @description Get the project's run count, orchestration time and token usage by provider and model. Null means unknown.
-         */
-        get: operations["getProjectUsage"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/project/context": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get saved project context
-         * @description Get saved project context: source evidence and corrections at recorded commits. Needs full-project read scope.
-         */
-        get: operations["getWorkProjectContext"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/project/context/intent": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update project instructions
-         * @description Save a revision of the project instructions.
-         */
-        patch: operations["updateProjectInstructions"];
-        trace?: never;
-    };
-    "/projects/{project_id}/project/context/corrections": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a fact correction
-         * @description Record a correction to a fact in the latest saved repository context.
-         */
-        post: operations["createProjectContextCorrection"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/project/entry-skill": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get the Honkzero entry skill
-         * @description Download the built-in Honkzero entry skill for an authorized project.
-         */
-        get: operations["getProjectEntrySkill"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/project/readiness": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Check project readiness
-         * @description Check whether the project, its repositories and capabilities are ready for work. Inspects up to 100 repositories.
-         */
-        get: operations["inspectProjectReadiness"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/project/default-agent": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Set a project's default agent
-         * @description Set the agent used when a request names none. Only the project owner or a workspace owner or admin can set it.
-         */
-        put: operations["setWorkProjectDefaultAgent"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/project/current-feature": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Switch the current feature
-         * @description Make a feature the caller's current feature in this project. Needs a personal token or OAuth sign-in.
-         */
-        put: operations["setCurrentFeature"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/project/approver": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get your team review opt-in
-         * @description Get whose pull requests your runner may approve in this project.
-         */
-        get: operations["getProjectApprover"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update your team review opt-in
-         * @description Choose whose pull requests your runner may approve in this project. Needs write and admin scope.
-         */
-        patch: operations["updateProjectApprover"];
-        trace?: never;
-    };
-    "/projects/{project_id}/project/workflows/{kind}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Kind of work the workflow runs. Only feature today. */
-                kind: components["parameters"]["WorkflowKind"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a workflow
-         * @description Get the project's or a repository's current feature workflow: its steps, agents, review rounds, personas and who can pass each gate.
-         */
-        get: operations["getWorkProjectWorkflow"];
-        /**
-         * Save a workflow revision
-         * @description Save a new feature workflow revision for the project or a repository. Loosening a gate also needs admin scope; work already started keeps its revision.
-         */
-        put: operations["setWorkProjectWorkflow"];
-        post?: never;
-        /**
-         * Restore workflow inheritance
-         * @description Return a project or repository to its inherited feature workflow for future runs.
-         */
-        delete: operations["deleteWorkProjectRepositoryWorkflow"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/project/workflows/{kind}/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Kind of work the workflow runs. Only feature today. */
-                kind: components["parameters"]["WorkflowKind"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check a workflow revision
-         * @description Validate a workflow without saving it and return the revision it would save, with max_review_rounds as the worst case.
-         */
-        post: operations["previewWorkProjectWorkflow"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/project": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a project
-         * @description Get a project with its capabilities and authorized repositories.
-         */
-        get: operations["getWorkProject"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/schedules/{schedule_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                schedule_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete a maintenance schedule
-         * @description Delete a schedule that has never started a run. A schedule that has run can only be paused.
-         */
-        delete: operations["deleteProjectSchedule"];
-        options?: never;
-        head?: never;
-        /**
-         * Update a maintenance schedule
-         * @description Pause or resume a schedule, change its catch_up policy or move it to another autopilot. Send expected_revision from a fresh read.
-         */
-        patch: operations["updateProjectSchedule"];
-        trace?: never;
-    };
-    "/projects/{project_id}/schedules/{schedule_id}/findings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                schedule_id: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * List schedule findings
-         * @description List what a schedule's investigations found, newest first, with each finding's evidence and triage status.
-         */
-        get: operations["listProjectScheduleFindings"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/schedules": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List maintenance schedules
-         * @description List the project's daily maintenance schedules, oldest first, at most one per repository. Schedules only start read-only investigations.
-         */
-        get: operations["listProjectSchedules"];
-        put?: never;
-        /**
-         * Create a maintenance schedule
-         * @description Schedule a daily read-only investigation on your connected computer under an autopilot that allows investigations.
-         */
-        post: operations["createProjectSchedule"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/autopilots/{autopilot_id}/revocation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                autopilot_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Revoke an autopilot
-         * @description Revoke an autopilot so its schedules start no more runs. Can't be undone.
-         */
-        post: operations["revokeProjectAutopilot"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/autopilots": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List autopilots
-         * @description List the project's autopilots, oldest first, including expired and revoked ones.
-         */
-        get: operations["listProjectAutopilots"];
-        put?: never;
-        /**
-         * Give an autopilot
-         * @description Give the project an autopilot for recurring work. Needs write and admin scope from a team admin or the workspace owner.
-         */
-        post: operations["createProjectAutopilot"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/autopilots/{autopilot_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                autopilot_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update an autopilot
-         * @description Update an autopilot's actions, max_runs_per_week or expires_at. Widening it also needs admin scope.
-         */
-        patch: operations["updateProjectAutopilot"];
-        trace?: never;
-    };
-    "/projects/{project_id}/goals/{goal_id}/measurements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                goal_id: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * List goal measurements
-         * @description List a goal's measurements, newest first.
-         */
-        get: operations["listProjectGoalMeasurements"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/goals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List goals
-         * @description List the project's goals, newest first, with their recent measurements.
-         */
-        get: operations["listProjectGoals"];
-        put?: never;
-        /**
-         * Create a goal
-         * @description Create a goal that Honkzero measures from the project's runs on a daily or weekly cadence.
-         */
-        post: operations["createProjectGoal"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/goals/{goal_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                goal_id: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a goal
-         * @description Get a goal with its recent measurements.
-         */
-        get: operations["getProjectGoal"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update a goal
-         * @description Rename a goal, change its target or cadence, or pause or resume its measurements.
-         */
-        patch: operations["updateProjectGoal"];
-        trace?: never;
-    };
-    "/projects/{project_id}/runner-trust-policies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List trusted GitHub Actions workflows
-         * @description List the project's active GitHub Actions trust policies, oldest first. Needs a team admin or the personal workspace owner.
-         */
-        get: operations["listProjectRunnerTrustPolicies"];
-        put?: never;
-        /**
-         * Trust a GitHub Actions workflow
-         * @description Trust a GitHub Actions workflow to start cloud runner sessions without pairing. Needs write and admin scope and the admin or maintain role on GitHub.
-         */
-        post: operations["createProjectRunnerTrustPolicy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runner-trust-policies/{runner_trust_policy_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                runner_trust_policy_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Revoke a trusted GitHub Actions workflow
-         * @description Stop trusting a GitHub Actions workflow and end its live cloud runner sessions. Can't be undone.
-         */
-        delete: operations["revokeProjectRunnerTrustPolicy"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runner-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a runner request
-         * @description Create a request for a cloud runner whose approval link only the requester sees.
-         */
-        post: operations["createRunnerRequest"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runner-requests/{runner_request_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                runner_request_id: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a runner request
-         * @description Get a runner request's status, approval link and readiness.
-         */
-        get: operations["getRunnerRequest"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List project events
-         * @description List project governance events, newest first: loosened gates, auto-merge changes, autopilots, review-round decisions, trust policies, sibling read approvals, removed repositories, deploy and honkzero.yml changes.
-         */
-        get: operations["listProjectEvents"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/command-changes/{command_change_id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                command_change_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve or stop a honkzero.yml change
-         * @description Approve or stop a pending honkzero.yml change. Needs decide and admin scope from a team admin.
-         */
-        post: operations["decideCommandChange"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/command-changes/{command_change_id}/approval": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                command_change_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a honkzero.yml change approval
-         * @description Create a single-use approval link a workspace admin opens in the browser. Expires after 10 minutes.
-         */
-        post: operations["createCommandChangeApproval"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/command-changes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List honkzero.yml changes
-         * @description List honkzero.yml changes that need a project admin's approval, newest first.
-         */
-        get: operations["listCommandChanges"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/command-changes/{command_change_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                command_change_id: string;
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a honkzero.yml change
-         * @description Get a honkzero.yml change with what was approved before and what it describes now.
-         */
-        get: operations["getCommandChange"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/tasks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a task
-         * @description Create a read-only, report-only task that runs on a connected computer once the person approves it.
-         */
-        post: operations["createTask"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/steps": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List a run's steps
-         * @description List a run's steps, newest first.
-         */
-        get: operations["listRunSteps"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/steps/{step_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-                step_id: components["parameters"]["RunStepId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a run step
-         * @description Get a run step with its checks, changed files, usage and publication.
-         */
-        get: operations["getRunStep"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/steps/{step_id}/diff": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-                step_id: components["parameters"]["RunStepId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a run step diff
-         * @description Read a retained run-step diff in revision-pinned pages of up to 64 KiB.
-         */
-        get: operations["getRunStepDiff"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/retry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retry or restart a run
-         * @description Retry a step, add explicit checks at a review stop, or restart from the latest default-branch commit.
-         */
-        post: operations["retryRun"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/context-reinspections": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List context reinspections
-         * @description List the linked reinspection for a completed step.
-         */
-        get: operations["listRunContextReinspections"];
-        put?: never;
-        /**
-         * Create a context reinspection
-         * @description Start a linked read-only investigation using the original runner and commit.
-         */
-        post: operations["createRunContextReinspection"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/steps/{step_id}/retry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-                step_id: components["parameters"]["RunStepId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retry a run step
-         * @description Retry a failed or stopped step of a run. Only the person who started the run can retry it.
-         */
-        post: operations["retryRunStep"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/steps/{step_id}/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-                step_id: components["parameters"]["RunStepId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Stop a run step
-         * @description Ask the connected computer to stop a pending or running step. Only the person who started the run can stop it.
-         */
-        post: operations["stopRunStep"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Stop a run
-         * @description Stop a run and close it, whatever it waits for. Only the person who started the run can stop it.
-         */
-        post: operations["stopRun"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/decisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List a run's decisions
-         * @description List a run's gate decisions, newest first. A pending decision is a gate the run waits at.
-         */
-        get: operations["listRunDecisions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/decisions/{decision_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-                decision_id: components["parameters"]["RunDecisionId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Pass a run's gate
-         * @description Record an outcome at a gate the run waits at. The decision must be pending, its proposal_revision current, and a deploy approval's deploy_digest current.
-         */
-        patch: operations["decideRun"];
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/decisions/{decision_id}/approval": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-                decision_id: components["parameters"]["RunDecisionId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a decision approval link
-         * @description Create a single-use browser link, valid for 10 minutes, to decide a run's pending after_rounds, human_review, keep, merge, deploy, ship or verify decision.
-         */
-        post: operations["createRunDecisionApproval"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/findings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List a run's findings
-         * @description List a run's review findings, newest first.
-         */
-        get: operations["listRunFindings"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/findings/{finding_id}/dismiss": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-                finding_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Dismiss a persona review's finding
-         * @description Dismiss a finding from the latest review round of a run your persona facet reviewed, and propose a "Don't flag" rule.
-         */
-        post: operations["dismissRunFinding"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/review-feedback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List review feedback
-         * @description List imported feedback and its assessments for a run’s pull request.
-         */
-        get: operations["listRunReviewFeedback"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/review-feedback/refreshes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Import review feedback
-         * @description Import submitted reviews, inline comments, and conversation comments from a run’s linked pull request.
-         */
-        post: operations["createRunReviewFeedbackRefresh"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/review-feedback/rounds": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List feedback assessments
-         * @description List automatic assessments of new feedback on a run’s pull request, newest first.
-         */
-        get: operations["listRunReviewFeedbackRounds"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/review-feedback/revisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Revise from assessed feedback
-         * @description Start a revision of a run’s pull request from an assessment’s actionable findings.
-         */
-        post: operations["createRunReviewFeedbackRevision"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/review-feedback/{feedback_version_id}/assessments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-                /** @description Imported feedback version ID. */
-                feedback_version_id: components["parameters"]["ReviewFeedbackVersionId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Record a feedback assessment
-         * @description Record a disposition and its evidence for a feedback version and pull request head.
-         */
-        post: operations["createRunReviewFeedbackAssessment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/activities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List a run's activity
-         * @description List a run's activity in recorded order.
-         */
-        get: operations["listRunActivities"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/usage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a run's usage
-         * @description Get a run's orchestration time and token usage by provider and model. Null means unknown, not zero.
-         */
-        get: operations["getRunUsage"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/progress": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a run's progress
-         * @description Get a run's build step log, latest observation and progress checkpoint.
-         */
-        get: operations["getRunProgress"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}/feedback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Steer a run with feedback
-         * @description Send feedback to a run's build. It starts a revision once the build finishes. The requester can link an open review assessment to send it once.
-         */
-        post: operations["addRunFeedback"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List runs
-         * @description List the project's runs, newest first. Filter by feature, status or kind.
-         */
-        get: operations["listRuns"];
-        put?: never;
-        /**
-         * Start a run
-         * @description Start a run that builds a feature's current brief, with the inputs from its build preparation.
-         */
-        post: operations["startRun"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/runs/{run_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                run_id: components["parameters"]["RunId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a run
-         * @description Get a run with up to 100 of its steps and its next step.
-         */
-        get: operations["getRun"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Take over a run
-         * @description Take over steering an open feature run on a project your team owns.
-         */
-        patch: operations["updateRun"];
-        trace?: never;
-    };
-    "/projects/{project_id}/features/prepare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Prepare a feature from a title
-         * @description Prepare capture inputs for a title-only feature without saving.
-         */
-        post: operations["prepareFeatureCapture"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/drafts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a feature draft
-         * @description Start a runner drafting a brief, for a new feature from a request or as a redraft of a saved one with direction.
-         */
-        post: operations["createFeatureDraft"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/implementation/prepare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Prepare a build
-         * @description Prepare a build of a feature without starting it. Projects with several repositories need repository_id, runner_source_id or a runner_kind only one of them has.
-         */
-        post: operations["prepareFeatureBuild"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/revisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List a feature's brief revisions
-         * @description List a feature's brief revisions, newest first.
-         */
-        get: operations["listFeatureRevisions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/feedback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List a feature's feedback
-         * @description List a feature's feedback, newest first.
-         */
-        get: operations["listFeatureFeedback"];
-        put?: never;
-        /**
-         * Create feature feedback
-         * @description Add feedback to a feature or its current build. Feedback on an active build needs build scope.
-         */
-        post: operations["createFeatureFeedback"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/questions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a feature question
-         * @description Start a runner answering a question about a feature or one of its runs, without changing anything.
-         */
-        post: operations["createFeatureQuestion"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/publication": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get publication inputs
-         * @description Get publication readiness, history and draft inputs.
-         */
-        get: operations["inspectFeaturePublication"];
-        put?: never;
-        /**
-         * Publish a kept change
-         * @description Request a pull request for the kept proposal from the caller's connected computer.
-         */
-        post: operations["requestFeaturePublication"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/publication/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check pull request text
-         * @description Check pull request text against the publishing rules, such as length and no Honkzero IDs, without saving.
-         */
-        post: operations["checkFeaturePublicationText"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/publication/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Stop a publication
-         * @description Request a stop of a publication. Its publisher can stop it, and the requester can stop a queued rebuild of their work.
-         */
-        post: operations["stopFeaturePublication"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/completion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Prepare an external completion
-         * @description Get the draft inputs and blockers for recording work completed elsewhere.
-         */
-        get: operations["prepareExternalFeatureCompletion"];
-        put?: never;
-        /**
-         * Record an external completion
-         * @description Close a feature with the merged pull request and evidence of work done outside Honkzero. Honkzero doesn't verify it.
-         */
-        post: operations["recordExternalFeatureCompletion"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/human-review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a human review
-         * @description Get who can decide a proposal's human review, the decisions so far and the inputs for a decision.
-         */
-        get: operations["inspectHumanReview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/outcome": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get outcome inputs
-         * @description Get the proposal, target and permitted outcomes. Record the outcome on the run's pending keep decision.
-         */
-        get: operations["inspectFeatureOutcome"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/review-loop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get review loop inputs
-         * @description Get the target, inputs and blockers for starting a review loop.
-         */
-        get: operations["inspectReviewLoop"];
-        put?: never;
-        /**
-         * Start a review loop
-         * @description Start independent reviews and revisions on the current build until a review is clean or rounds run out.
-         */
-        post: operations["startReviewLoop"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/code-review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get code review inputs
-         * @description Get the target, inputs and blockers for requesting a code review.
-         */
-        get: operations["inspectCodeReview"];
-        put?: never;
-        /**
-         * Request a code review
-         * @description Request an independent review of the current build on its original computer. A follow-up round needs fix references or counterevidence.
-         */
-        post: operations["requestCodeReview"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/implementation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get build inputs
-         * @description Get the sources, prompt and blockers for building a feature.
-         */
-        get: operations["inspectImplementation"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/implementation/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Preview a build plan
-         * @description Validate a build plan without starting it.
-         */
-        post: operations["previewImplementation"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Restore a feature
-         * @description Restore a deleted feature with its brief revisions and feedback.
-         */
-        post: operations["restoreFeature"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List features
-         * @description List features in the project, newest first.
-         */
-        get: operations["listFeatures"];
-        put?: never;
-        /**
-         * Capture a feature
-         * @description Save a feature brief without starting work. It becomes the caller's current feature in the project.
-         */
-        post: operations["createFeature"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a feature
-         * @description Get a feature's brief, feedback target, build status and next_step.
-         */
-        get: operations["getFeature"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete a feature
-         * @description Delete a feature that hasn't been built; a built feature can only be rejected.
-         */
-        delete: operations["deleteFeature"];
-        options?: never;
-        head?: never;
-        /**
-         * Update a feature
-         * @description Update brief fields. Send expected_version from a fresh read and only the fields you are changing.
-         */
-        patch: operations["updateFeature"];
-        trace?: never;
-    };
-    "/projects/{project_id}/features/{feature_id}/feedback/{feedback_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-                feedback_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Queue or dismiss feedback
-         * @description Queue on-hold feedback again or dismiss unapplied feedback. Only the person who started the current build can change it.
-         */
-        patch: operations["updateFeatureFeedback"];
-        trace?: never;
-    };
-    "/projects/{project_id}/transfers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Request a project transfer
-         * @description Ask to move a project into another workspace. A team admin there accepts or declines it.
-         */
-        post: operations["requestProjectTransfer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/project-transfer/{workspace}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Workspace handle or public ID. */
-                workspace: components["parameters"]["WorkspaceIdentifier"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Preview a project transfer
-         * @description Show the destination, repositories and reconnect guidance for an immediate move.
-         */
-        get: operations["getProjectTransferPreview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Move a project
-         * @description Move a personal project using a current preview confirmed by its owner and destination admin.
-         */
-        patch: operations["updateProjectTransfer"];
-        trace?: never;
-    };
     "/agent-handoff/claim": {
         parameters: {
             query?: never;
@@ -3844,275 +4574,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/transfers/{transfer_id}/accept": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                transfer_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Accept a project transfer
-         * @description Move the project into your workspace. Team admins of the destination only.
-         */
-        post: operations["acceptProjectTransfer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/transfers/{transfer_id}/decline": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                transfer_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Decline a project transfer
-         * @description Leave the project where it is. Team admins of the destination only.
-         */
-        post: operations["declineProjectTransfer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/transfers/{transfer_id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                transfer_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cancel a project transfer
-         * @description Withdraw a pending project transfer.
-         */
-        post: operations["cancelProjectTransfer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/sharing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a project's sharing
-         * @description Get a project's workspace and its pending and accepted invitations.
-         */
-        get: operations["getProjectSharing"];
-        put?: never;
-        /**
-         * Share a project
-         * @description Invite a GitHub account to the project's team workspace. A personal project needs a transfer first. At most 12 requests a minute.
-         */
-        post: operations["shareProject"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/repositories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Add a GitHub repository to a project
-         * @description Add a GitHub repository to a project after checking GitHub App access and your read access.
-         */
-        post: operations["addProjectRepository"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/checkouts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * List repository checkouts
-         * @description List the local checkouts registered for a project's repositories.
-         */
-        get: operations["listRepositoryCheckouts"];
-        put?: never;
-        /**
-         * Create a repository checkout
-         * @description Register a local checkout of a project's repository on a device.
-         */
-        post: operations["createRepositoryCheckout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/checkouts/{checkout_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                checkout_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete a repository checkout
-         * @description Remove a checkout registration and keep the files on the device.
-         */
-        delete: operations["deleteRepositoryCheckout"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}/repositories/{repository_id}/github/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check a repository's GitHub link
-         * @description Check a project's repository against GitHub and save a confirmed rename or transfer.
-         */
-        post: operations["checkProjectRepository"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List projects
-         * @description List the projects this connection covers, newest first.
-         */
-        get: operations["listAccountProjects"];
-        put?: never;
-        /**
-         * Create a project
-         * @description Create a project, optionally from a GitHub repository you can push to.
-         */
-        post: operations["createAccountProject"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Get a project
-         * @description Get a project with its repositories.
-         */
-        get: operations["getAccountProject"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete a project
-         * @description Without confirm, answers 409 confirmation_required with what goes. With confirm set to the project's name, deletes it. Needs admin scope.
-         */
-        delete: operations["deleteAccountProject"];
-        options?: never;
-        head?: never;
-        /**
-         * Update a project
-         * @description Rename a project or change whether it keeps each step's code. A project that changed since you read it conflicts.
-         */
-        patch: operations["updateAccountProject"];
-        trace?: never;
-    };
-    "/projects/{project_id}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Restore a project
-         * @description Restore a deleted project. Needs admin scope.
-         */
-        post: operations["restoreAccountProject"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/deletions": {
         parameters: {
             query?: never;
@@ -4122,7 +4583,7 @@ export interface paths {
         };
         /**
          * List deletions
-         * @description List deleted projects, shared workspaces, persona skills and features you can restore. Needs admin scope; shared workspaces are listed only to a connection to all projects.
+         * @description List deleted shared workspaces, teams, persona skills and features you can restore. Needs admin scope; shared workspaces are listed only to a connection to all teams.
          */
         get: operations["listDeletions"];
         put?: never;
@@ -4147,7 +4608,7 @@ export interface paths {
         post?: never;
         /**
          * Delete permanently
-         * @description Without confirm, answers 409 confirmation_required with what goes. With confirm set to its name, deletes a project, shared workspace, persona skill or feature listed by listDeletions permanently. Needs admin scope; a shared workspace also needs a connection to all projects.
+         * @description Without confirm, answers 409 confirmation_required with what goes. With confirm set to its name, deletes a shared workspace, persona skill or feature listed by listDeletions permanently. Needs admin scope; a shared workspace also needs a connection to all teams.
          */
         delete: operations["deleteDeletion"];
         options?: never;
@@ -4206,7 +4667,7 @@ export interface paths {
         put?: never;
         /**
          * Connect more repositories
-         * @description Propose more checkouts for this runner's project; its owner approves them in the browser.
+         * @description Propose more checkouts for this runner; its owner approves them in the browser.
          */
         post: operations["connectRunnerRepositories"];
         delete?: never;
@@ -4299,6 +4760,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companion-signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign a CLI release artifact
+         * @description Sign an independently attested archive or public OpenAPI document from the latest merge.
+         */
+        post: operations["signCompanionRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companion-signatures/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify a signing grant
+         * @description Check and consume a pending CLI signing grant.
+         */
+        post: operations["verifyCompanionSignatureGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deploy-revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a deploy revision
+         * @description Read a GitHub revision check for the current Honkzero deployment.
+         */
+        post: operations["getDeployRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companion-releases": {
         parameters: {
             query?: never;
@@ -4310,7 +4831,7 @@ export interface paths {
         put?: never;
         /**
          * Publish a companion release
-         * @description Upload one companion archive; the token's audience must name this exact version, architecture, revision and digest.
+         * @description Upload a signed CLI archive for the merged revision.
          */
         post: operations["publishCompanionRelease"];
         delete?: never;
@@ -4511,10 +5032,147 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Update this runner's work settings
-         * @description Set whose work the calling runner takes; list teammates only with work_for listed.
+         * Update this runner's settings
+         * @description Set whose work the calling runner takes or how many steps it runs at once.
          */
         patch: operations["updateRunnerWorkSettings"];
+        trace?: never;
+    };
+    "/runners/{runner_id}/polls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a runner poll
+         * @description Report this runner's state and get its assignments and directives.
+         */
+        post: operations["createRunnerPoll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runners/{runner_id}/attempts/{attempt_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an attempt grant
+         * @description Issue a deploy lease, a commands approval, a release token, a direct upload, a publication plan or a merge to this attempt.
+         */
+        post: operations["createRunnerAttemptGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runners/{runner_id}/attempts/{attempt_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start an attempt
+         * @description Record that the runner is launching this attempt.
+         */
+        post: operations["startRunnerAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runners/{runner_id}/attempts/{attempt_id}/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew an attempt's lease
+         * @description Renew this attempt's lease and report its phase and progress.
+         */
+        post: operations["createRunnerAttemptHeartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runners/{runner_id}/attempts/{attempt_id}/delegate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delegate an attempt to child steps
+         * @description Delegate this attempt and spawn child steps; the same request key and inputs answer the same.
+         */
+        post: operations["delegateRunnerAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runners/{runner_id}/attempts/{attempt_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish an attempt
+         * @description Record this attempt's result; the same result again answers the same.
+         */
+        post: operations["finishRunnerAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/runner/bindings/{binding_id}/skills": {
@@ -4836,7 +5494,7 @@ export interface paths {
         put?: never;
         /**
          * Create a release token
-         * @description Issue a short-lived release coordination token to Honkzero's own ship hook.
+         * @description Issue a short-lived release coordination or CLI archive upload token to the matching ship hook.
          */
         post: operations["createRunnerStepReleaseToken"];
         delete?: never;
@@ -4933,6 +5591,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/runner/steps/{step_id}/brief-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: components["parameters"]["RunStepId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a brief screenshot
+         * @description Read a private screenshot for the current agent step.
+         */
+        post: operations["getRunnerStepBriefImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/runner/steps/{step_id}/assets": {
         parameters: {
             query?: never;
@@ -5001,7 +5681,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/runner/steps/{step_id}/bundle": {
+    "/runner/steps/{step_id}/code-ref": {
         parameters: {
             query?: never;
             header?: never;
@@ -5010,42 +5690,12 @@ export interface paths {
             };
             cookie?: never;
         };
+        get?: never;
         /**
-         * Download a step bundle
-         * @description Download a step's stored code bundle to continue its work on this computer.
+         * Update a step's code ref
+         * @description Record that a completed build, revision or conflict fix was pushed to its hidden ref; resending the same push answers the same.
          */
-        get: operations["getRunnerStepBundle"];
-        /**
-         * Upload a step bundle
-         * @description Store the code bundle of a completed build, revision or conflict fix; resending the same bundle answers the same.
-         */
-        put: operations["uploadRunnerStepBundle"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/runner/steps/{step_id}/checkpoint-bundle": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                step_id: components["parameters"]["RunStepId"];
-            };
-            cookie?: never;
-        };
-        /**
-         * Download a checkpoint bundle
-         * @description Download a step's latest checkpoint bundle to continue its work on this computer.
-         */
-        get: operations["getRunnerStepCheckpointBundle"];
-        /**
-         * Upload a checkpoint bundle
-         * @description Store the work-in-progress bundle of a running build, revision or conflict fix, replacing its earlier checkpoint.
-         */
-        put: operations["uploadRunnerStepCheckpointBundle"];
+        put: operations["updateRunnerStepCodeRef"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5291,44 +5941,6 @@ export interface components {
              */
             url: string;
         };
-        AccountProject: {
-            /** @enum {string|null} */
-            default_agent: "claude" | "codex" | "cursor" | "antigravity" | null;
-            display_name: string;
-            id: string;
-            /** @description Whether to keep each step's code for another computer. */
-            keep_step_code: boolean;
-            name: string;
-            /** @description Relative browser path to project onboarding. */
-            onboarding_path: string;
-            /** @description The user or workspace handle and project name, such as acme/api. */
-            qualified_name: string;
-            repositories: components["schemas"]["AccountRepository"][];
-            web_path: string;
-            /** @description The workspace reference. */
-            workspace: string;
-            workspace_id: string;
-        };
-        AccountProjectRead: {
-            /** @enum {string|null} */
-            default_agent: "claude" | "codex" | "cursor" | "antigravity" | null;
-            display_name: string;
-            id: string;
-            /** @description Whether to keep each step's code for another computer. */
-            keep_step_code: boolean;
-            name: string;
-            /** @description Relative browser path to project onboarding. */
-            onboarding_path: string;
-            /** @description The user or workspace handle and project name, such as acme/api. */
-            qualified_name: string;
-            repositories: components["schemas"]["AccountRepository"][];
-            web_path: string;
-            /** @description Whether this connection needs reconnecting for work in the project. */
-            work_reconnect_required: boolean;
-            /** @description The workspace reference. */
-            workspace: string;
-            workspace_id: string;
-        };
         AccountRepository: {
             default_branch: string | null;
             github_full_name: string | null;
@@ -5337,13 +5949,17 @@ export interface components {
             name: string | null;
         };
         AccountRunner: {
-            host: components["schemas"]["RunnerHost"] | null;
+            /** @description Whether it takes no new work and disconnects once idle. */
+            draining: boolean;
+            /** @description Whether it takes one attempt, then leaves. */
+            ephemeral: boolean;
             id: string;
-            /** @enum {string} */
-            kind: "device" | "cloud";
             last_seen_at: components["schemas"]["NullableDateTime"];
-            max_concurrent_steps: number;
             name: string;
+            owner: components["schemas"]["Identity"];
+            problems: components["schemas"]["RunnerProblem"][];
+            reported: components["schemas"]["RunnerReport"] | null;
+            sharing: components["schemas"]["RunnerSharing"];
         };
         AccountRunnerReviewClaim: {
             /** Format: date-time */
@@ -5450,22 +6066,6 @@ export interface components {
             /** @description Scopes the app received. */
             scopes: ("read" | "write" | "build" | "review" | "decide" | "publish" | "admin" | "staff")[];
         };
-        Autopilot: {
-            /** @description What runs under this autopilot may do. */
-            actions: ("investigate" | "build" | "publish" | "merge" | "ship")[];
-            /** @description False once the autopilot expired or was revoked; its schedules start no runs. */
-            active: boolean;
-            expires_at: components["schemas"]["NullableDateTime"];
-            id: string;
-            /** @description The most runs all schedules under this autopilot start in any seven days. */
-            max_runs_per_week: number;
-            name: string;
-            owner_id: string;
-            /** @description Send this as expected_revision to change the autopilot. */
-            revision: number;
-            revoked_at: components["schemas"]["NullableDateTime"];
-        };
-        AutopilotActions: ("investigate" | "build" | "publish" | "merge" | "ship")[];
         AutopilotTerms: {
             actions: ("investigate" | "build" | "publish" | "merge" | "ship")[];
             max_runs_per_week: number;
@@ -5476,6 +6076,8 @@ export interface components {
             goal: string;
             acceptance_criteria: string;
             open_questions: string;
+            /** @description What a feature's repositories agree on, such as a field's name, type and endpoint. */
+            interface?: string;
             evidence: string;
             /** @description A command that checks production after the change ships. */
             production_check?: string;
@@ -5483,6 +6085,24 @@ export interface components {
         BriefFields: components["schemas"]["BriefContent"] & {
             /** @enum {string} */
             status: "queued" | "needs_decision" | "deferred" | "rejected";
+        };
+        BriefImage: {
+            byte_size: number;
+            /** @enum {string} */
+            content_type: "image/png" | "image/jpeg";
+            id: string;
+            name: string;
+            sha256: string;
+        };
+        BriefImageDownload: {
+            byte_size: number;
+            /** @enum {string} */
+            content_type: "image/png" | "image/jpeg";
+            /** @description Base64-encoded screenshot. */
+            data: string;
+            id: string;
+            name: string;
+            sha256: string;
         };
         /** @description What a drafted brief revision read. */
         BriefSources: {
@@ -5528,7 +6148,7 @@ export interface components {
              * @description The run decision outcome chosen on the page, or null.
              * @enum {string|null}
              */
-            outcome: "allow_round" | "stop" | "approve" | "request_changes" | "keep" | "revise" | "discard" | "publish" | "merge" | "shipped" | "verify" | null;
+            outcome: "allow_round" | "stop" | "approve" | "request_changes" | "keep" | "revise" | "discard" | "publish" | "merge" | "shipped" | "retry" | "verify" | null;
             /**
              * @description pending until someone acts on the link, then approved, declined or expired.
              * @enum {string}
@@ -5540,6 +6160,10 @@ export interface components {
         };
         BuildIntent: {
             intent: {
+                approved_revision?: components["schemas"]["ApprovedRevision"];
+                /** @description The screenshot reviewed with the approved revision. */
+                approved_brief_image_id?: string;
+                /** @description Repository to build. Required when the feature has several repositories. */
                 repository_id?: string | null;
                 runner_source_id?: string | null;
                 runner_kind?: components["schemas"]["RunnerKindRequirement"];
@@ -5563,7 +6187,10 @@ export interface components {
         BuildPreflight: {
             /** @description Whether every check is ready. */
             ready: boolean;
-            project_id: string;
+            /** @description The feature's workspace. */
+            workspace_id: string;
+            /** @description The feature's team; null in a personal workspace. */
+            team_id: string | null;
             repository_id: string;
             runner_id: string;
             /**
@@ -5610,13 +6237,16 @@ export interface components {
             /** @description The one approval the person gives before the build, or null. */
             approval: {
                 /**
-                 * @description repository_access: a runner needs access to the repository. command_change: a honkzero.yml change needs a project admin.
+                 * @description repository_access: a runner needs access to the repository. command_change: a honkzero.yml change needs a repository manager.
                  * @enum {string}
                  */
                 kind: "repository_access" | "command_change";
                 /** @description What to approve and where. */
                 message: string;
-                project_id: string;
+                /** @description The feature's workspace. */
+                workspace_id: string;
+                /** @description The feature's team; null in a personal workspace. */
+                team_id: string | null;
                 repository_id: string;
                 runner_id: string;
                 /**
@@ -5645,6 +6275,7 @@ export interface components {
             request_inputs?: components["schemas"]["ImplementationPlan"];
             run?: components["schemas"]["Run"];
             runner_blocker?: Record<string, never>;
+            start_inputs?: components["schemas"]["PreparedStartInputs"];
             unapproved_draft?: boolean;
         } & (components["schemas"]["ExistingBuildPreparation"] | components["schemas"]["PreparedBuildPreparation"]);
         BuildProgressObservation: {
@@ -5685,11 +6316,16 @@ export interface components {
         };
         CaptureInputs: components["schemas"]["BriefFields"] & {
             expected_version: null;
+            request_key?: components["schemas"]["RequestKey"];
+            team?: components["schemas"]["WorkTeamChoice"];
+            repository_id?: components["schemas"]["WorkRepositoryChoice"];
         };
         CaptureIntent: {
             intent: {
                 /** @description Feature title, at most 160 characters after trimming. Requests are limited to 64 KiB. */
                 title: string;
+                team?: components["schemas"]["WorkTeamChoice"];
+                repository_id?: components["schemas"]["WorkRepositoryChoice"];
             };
         };
         CapturePreparation: {
@@ -5722,14 +6358,12 @@ export interface components {
              * @enum {string}
              */
             kind: "note" | "correction" | "rollback";
-            /** @description Linked projects you can open. */
-            projects: string[];
             /** @description Why publication stopped. */
             publish_refusal: string | null;
             published_at: components["schemas"]["NullableDateTime"];
             /** @description Publisher's username. */
             publisher: string | null;
-            /** @description The delivered run, if you can open its project. */
+            /** @description The delivered run, if you can read its repository. */
             run_id: string | null;
             /**
              * @description Publication status.
@@ -5759,7 +6393,8 @@ export interface components {
             verdict: "clean" | "findings" | "unavailable" | "unreadable" | null;
         };
         CodeReviewDraft: components["schemas"]["ReviewTargetDraft"] & {
-            response: string;
+            response?: string | null;
+            until_clean?: boolean;
         };
         /** @description One review execution. Thread and turn IDs are opaque and may be null. */
         CodeReviewExecution: {
@@ -5783,7 +6418,10 @@ export interface components {
             disposition: "open" | "resolved" | "rejected";
         };
         CodeReviewInputs: components["schemas"]["ReviewTarget"] & {
-            response: string;
+            /** @description Fix references or counterevidence; required for a follow-up round. */
+            response?: string | null;
+            /** @description Repeat review and revision until a review is clean or rounds run out. */
+            until_clean?: boolean;
         };
         CodeReviewInspection: {
             blockers: string[];
@@ -5792,6 +6430,7 @@ export interface components {
             ready: boolean;
             request_inputs: components["schemas"]["CodeReviewDraft"] | null;
             response_required: boolean;
+            review_loop: components["schemas"]["ReviewLoop"] | null;
             review_status: components["schemas"]["CodeReviewStatus"];
         };
         /** @description The owner's decision on extra review rounds. Read-only. */
@@ -5822,6 +6461,12 @@ export interface components {
                 step_id: string;
             };
             review_id?: string | null;
+        };
+        CodeReviewRequest: {
+            /** @description The requested review. */
+            review: components["schemas"]["CodeReview"] | null;
+            /** @description The started review loop, with until_clean. */
+            review_loop: components["schemas"]["ReviewLoop"] | null;
         };
         CodeReviewSnapshot: {
             source_revision: components["schemas"]["SourceRevision"];
@@ -5865,7 +6510,7 @@ export interface components {
             decided_by_id: string | null;
             id: string;
             /** @description The honkzero.yml kinds that differ from the last approved ones. */
-            kinds: ("setup" | "credentials" | "checks" | "preview" | "services" | "mcp" | "repos" | "deploy" | "verify" | "production_check")[];
+            kinds: ("setup" | "credentials" | "checks" | "preview" | "services" | "mcp" | "repos" | "deploy" | "preflight" | "shipped" | "verify" | "production_check")[];
             repository_id: string;
             run_id: string | null;
             /** @description The commit honkzero.yml was read from. */
@@ -5913,10 +6558,10 @@ export interface components {
             };
             network_hosts?: string[];
             /**
-             * @description Setup only: network.agent as honkzero.yml writes it; absent when the file leaves it out, which blocks the agent by default. block limits the agent's turn to registries, network hosts and its model provider; report lets it reach any public host and logs each one.
+             * @description Setup only. An explicit block limits the agent to package registries, approved hosts and its model provider.
              * @enum {string}
              */
-            agent?: "block" | "report";
+            agent?: "block";
             /** @description Setup only: hosts the agent may read documentation from during its turn. */
             docs_hosts?: string[];
             /** @description Environment variables that each get a free port in a preview. */
@@ -5935,7 +6580,8 @@ export interface components {
                 /** @description A secret name, never its value. */
                 secret: string;
             }[];
-            github_coverage?: components["schemas"]["NativeCoveragePolicy"];
+            /** @description The native check policy on historical approvals. */
+            github_coverage?: Record<string, never>;
             github_checks?: string[];
             checks?: {
                 name?: string;
@@ -5943,9 +6589,12 @@ export interface components {
                 /** @description Zero uses the runner default. */
                 timeout_seconds?: number;
                 command: string;
-                /** @description Effective literal environment values and symbolic managed-service bindings, never generated service passwords. */
+                /** @description Literal values, service bindings and the changed-file list. */
                 env: {
-                    [key: string]: string | components["schemas"]["CommandCheckServiceBinding"];
+                    [key: string]: string | components["schemas"]["CommandCheckServiceBinding"] | {
+                        /** @constant */
+                        source: "changed_files";
+                    };
                 };
                 network_hosts: string[];
             }[];
@@ -5957,7 +6606,7 @@ export interface components {
             }[];
             /** @description Verify only: how long failed checks are retried. */
             retry_seconds?: number;
-            /** @description Deploy only: the deploy commands, run in order. */
+            /** @description The ship or on.shipped commands, in order. */
             items?: components["schemas"]["DeployItemTerms"][];
             names?: string[];
             servers?: string[];
@@ -5969,7 +6618,7 @@ export interface components {
             /** @description The honkzero.yml change that waits for approval. */
             change_id: string | null;
             /** @description The kinds that wait for approval. */
-            kinds: ("setup" | "credentials" | "checks" | "preview" | "services" | "mcp" | "repos" | "deploy" | "verify" | "production_check")[];
+            kinds: ("setup" | "credentials" | "checks" | "preview" | "services" | "mcp" | "repos" | "deploy" | "preflight" | "shipped" | "verify" | "production_check")[];
             /** @description What waits for approval. */
             message: string | null;
         };
@@ -5994,6 +6643,9 @@ export interface components {
             platform: "darwin" | "linux";
             sha256: components["schemas"]["Sha256"];
             version: string;
+        };
+        CompanionSignature: {
+            signature: string;
         };
         Completion: {
             actor_id: string;
@@ -6080,6 +6732,11 @@ export interface components {
             /** @description Whether the browser work UI is available to this person. */
             work_ui: boolean;
         };
+        ConnectionCapabilities: {
+            id: string;
+            /** @description Scopes this connection carries. */
+            scopes: ("read" | "write" | "build" | "review" | "decide" | "publish" | "admin" | "staff")[];
+        };
         ContextCorrection: {
             context_id: string;
             fact: components["schemas"]["ContextFact"];
@@ -6154,7 +6811,7 @@ export interface components {
             /** @enum {unknown} */
             arch: "amd64" | "arm64" | "wasm" | "unknown";
             /** @enum {string} */
-            operation: "command" | "honkzero" | "honkzero account" | "honkzero account delete" | "honkzero account show" | "honkzero agent" | "honkzero agent guide" | "honkzero agent guide list" | "honkzero agent guide show" | "honkzero agent token" | "honkzero agent token create" | "honkzero agent token delete" | "honkzero agent token update" | "honkzero api" | "honkzero approval" | "honkzero approval show" | "honkzero ask" | "honkzero auth" | "honkzero auth approve" | "honkzero auth check" | "honkzero auth claim" | "honkzero auth login" | "honkzero auth logout" | "honkzero auth renew" | "honkzero auth signup" | "honkzero changelog" | "honkzero changelog create" | "honkzero changelog list" | "honkzero changelog publication" | "honkzero changelog publication create" | "honkzero changelog show" | "honkzero cli" | "honkzero cli check" | "honkzero cli search" | "honkzero completion" | "honkzero completion bash" | "honkzero completion fish" | "honkzero completion powershell" | "honkzero completion zsh" | "honkzero config" | "honkzero config check" | "honkzero config update" | "honkzero connect" | "honkzero connection" | "honkzero connection list" | "honkzero connection show" | "honkzero console" | "honkzero debug" | "honkzero debug config" | "honkzero debug config show" | "honkzero debug path" | "honkzero debug path list" | "honkzero debug path show" | "honkzero deletion" | "honkzero deletion delete" | "honkzero deletion list" | "honkzero doctor" | "honkzero feature" | "honkzero feature build" | "honkzero feature complete" | "honkzero feature context" | "honkzero feature context show" | "honkzero feature create" | "honkzero feature delete" | "honkzero feature draft" | "honkzero feature draft create" | "honkzero feature feedback" | "honkzero feature feedback create" | "honkzero feature feedback list" | "honkzero feature feedback update" | "honkzero feature list" | "honkzero feature next" | "honkzero feature outcome" | "honkzero feature outcome create" | "honkzero feature outcome show" | "honkzero feature prepare" | "honkzero feature progress" | "honkzero feature progress list" | "honkzero feature project" | "honkzero feature project show" | "honkzero feature publication" | "honkzero feature publication create" | "honkzero feature publication show" | "honkzero feature publication stop" | "honkzero feature question" | "honkzero feature question create" | "honkzero feature restore" | "honkzero feature retry" | "honkzero feature review" | "honkzero feature review create" | "honkzero feature review human" | "honkzero feature review human show" | "honkzero feature review loop" | "honkzero feature review loop create" | "honkzero feature review loop stop" | "honkzero feature revision" | "honkzero feature revision list" | "honkzero feature rex" | "honkzero feature rex action" | "honkzero feature rex action show" | "honkzero feature rex choice" | "honkzero feature rex choice list" | "honkzero feature rex open" | "honkzero feature show" | "honkzero feature start" | "honkzero feature stop" | "honkzero feature switch" | "honkzero feature update" | "honkzero feedback" | "honkzero feedback create" | "honkzero feedback preference" | "honkzero feedback preference show" | "honkzero fetch" | "honkzero init" | "honkzero install" | "honkzero link" | "honkzero link show" | "honkzero local" | "honkzero local check" | "honkzero local preview" | "honkzero local preview log" | "honkzero local preview log show" | "honkzero local preview show" | "honkzero local preview start" | "honkzero local preview stop" | "honkzero local setup" | "honkzero logs" | "honkzero member" | "honkzero member list" | "honkzero member show" | "honkzero onboarding" | "honkzero organization invitation" | "honkzero organization invitation create" | "honkzero organization invitation list" | "honkzero organization invitation resend" | "honkzero organization invitation revoke" | "honkzero pause" | "honkzero persona" | "honkzero persona memory" | "honkzero persona memory accept" | "honkzero persona memory delete" | "honkzero persona memory list" | "honkzero persona memory update" | "honkzero persona proposal" | "honkzero persona proposal approve" | "honkzero persona proposal dismiss" | "honkzero persona proposal list" | "honkzero persona reference" | "honkzero persona reference delete" | "honkzero persona reference update" | "honkzero persona share" | "honkzero persona share create" | "honkzero persona share delete" | "honkzero persona skill" | "honkzero persona skill delete" | "honkzero persona skill diff" | "honkzero persona skill diff show" | "honkzero persona skill export" | "honkzero persona skill export show" | "honkzero persona skill list" | "honkzero persona skill restore" | "honkzero persona skill show" | "honkzero persona skill update" | "honkzero persona skill version" | "honkzero persona skill version list" | "honkzero persona skill version restore" | "honkzero persona writing" | "honkzero persona writing skill" | "honkzero persona writing skill list" | "honkzero persona writing skill update" | "honkzero preview" | "honkzero preview serve" | "honkzero project" | "honkzero project agent" | "honkzero project agent update" | "honkzero project approver" | "honkzero project approver show" | "honkzero project approver update" | "honkzero project changelog" | "honkzero project changelog entry" | "honkzero project changelog entry show" | "honkzero project changelog publishing" | "honkzero project changelog publishing show" | "honkzero project changelog publishing update" | "honkzero project checkout" | "honkzero project checkout create" | "honkzero project checkout delete" | "honkzero project checkout list" | "honkzero project command" | "honkzero project command change" | "honkzero project command change approval" | "honkzero project command change approval create" | "honkzero project command change list" | "honkzero project command change show" | "honkzero project command change update" | "honkzero project connection" | "honkzero project connection list" | "honkzero project context" | "honkzero project context correction" | "honkzero project context correction create" | "honkzero project context show" | "honkzero project context update" | "honkzero project create" | "honkzero project delete" | "honkzero project event" | "honkzero project event list" | "honkzero project feedback" | "honkzero project feedback reviewer" | "honkzero project feedback reviewer create" | "honkzero project feedback reviewer delete" | "honkzero project feedback reviewer list" | "honkzero project autopilot" | "honkzero project autopilot create" | "honkzero project autopilot list" | "honkzero project autopilot revoke" | "honkzero project autopilot update" | "honkzero project invite" | "honkzero project invite create" | "honkzero project invite list" | "honkzero project invitation" | "honkzero project invitation create" | "honkzero project invitation list" | "honkzero project goal" | "honkzero project goal create" | "honkzero project goal list" | "honkzero project goal measurement" | "honkzero project goal measurement list" | "honkzero project goal show" | "honkzero project goal update" | "honkzero project list" | "honkzero project repository" | "honkzero project repository check" | "honkzero project repository create" | "honkzero project repository link" | "honkzero project restore" | "honkzero project schedule" | "honkzero project schedule create" | "honkzero project schedule delete" | "honkzero project schedule finding" | "honkzero project schedule finding list" | "honkzero project schedule list" | "honkzero project schedule update" | "honkzero project ship" | "honkzero project ship runner" | "honkzero project ship runner create" | "honkzero project ship runner delete" | "honkzero project ship runner list" | "honkzero project shipping" | "honkzero project shipping team" | "honkzero project shipping team list" | "honkzero project shipping team update" | "honkzero project show" | "honkzero project switch" | "honkzero project transfer" | "honkzero project transfer accept" | "honkzero project transfer cancel" | "honkzero project transfer create" | "honkzero project transfer decline" | "honkzero project transfer list" | "honkzero project transfer show" | "honkzero project transfer update" | "honkzero project trust" | "honkzero project trust create" | "honkzero project trust list" | "honkzero project trust revoke" | "honkzero project update" | "honkzero project usage" | "honkzero project usage show" | "honkzero project workflow" | "honkzero project workflow check" | "honkzero project workflow delete" | "honkzero project workflow show" | "honkzero project workflow step" | "honkzero project workflow step update" | "honkzero project workflow update" | "honkzero project writing" | "honkzero project writing skill" | "honkzero project writing skill list" | "honkzero project writing skill update" | "honkzero repository" | "honkzero repository show" | "honkzero run" | "honkzero run activity" | "honkzero run activity list" | "honkzero run context" | "honkzero run context reinspection" | "honkzero run context reinspection create" | "honkzero run context reinspection list" | "honkzero run decision" | "honkzero run decision approval" | "honkzero run decision approval create" | "honkzero run decision list" | "honkzero run decision update" | "honkzero run feedback" | "honkzero run feedback create" | "honkzero run finding" | "honkzero run finding dismiss" | "honkzero run finding list" | "honkzero run list" | "honkzero run log" | "honkzero run log show" | "honkzero run next" | "honkzero run progress" | "honkzero run progress show" | "honkzero run retry" | "honkzero run review" | "honkzero run review feedback" | "honkzero run review feedback assessment" | "honkzero run review feedback assessment create" | "honkzero run review feedback list" | "honkzero run review feedback refresh" | "honkzero run review feedback refresh create" | "honkzero run review feedback revision" | "honkzero run review feedback revision create" | "honkzero run review feedback round" | "honkzero run review feedback round list" | "honkzero run show" | "honkzero run step" | "honkzero run step diff" | "honkzero run step diff show" | "honkzero run step list" | "honkzero run step retry" | "honkzero run step show" | "honkzero run step stop" | "honkzero run stop" | "honkzero run update" | "honkzero run usage" | "honkzero run usage show" | "honkzero runner" | "honkzero runner bind" | "honkzero runner config" | "honkzero runner config reset" | "honkzero runner config show" | "honkzero runner config update" | "honkzero runner connect" | "honkzero runner disconnect" | "honkzero runner inspect" | "honkzero runner list" | "honkzero runner reconcile" | "honkzero runner relocate" | "honkzero runner renew" | "honkzero runner request" | "honkzero runner request create" | "honkzero runner request show" | "honkzero runner result" | "honkzero runner result update" | "honkzero runner session" | "honkzero runner session end" | "honkzero runner settle" | "honkzero runner show" | "honkzero runner start" | "honkzero runner status" | "honkzero runner sync" | "honkzero runner update" | "honkzero runtime" | "honkzero runtime execute" | "honkzero runtime mcp-relay" | "honkzero runtime publication-action" | "honkzero runtime review-action" | "honkzero runtime setup" | "honkzero schema" | "honkzero secret" | "honkzero secret create" | "honkzero secret remove" | "honkzero secret update" | "honkzero service" | "honkzero service maintain" | "honkzero service upgrade" | "honkzero setup" | "honkzero setup remove" | "honkzero shell" | "honkzero shell init" | "honkzero start" | "honkzero status" | "honkzero stop" | "honkzero task" | "honkzero task create" | "honkzero team" | "honkzero team create" | "honkzero team member" | "honkzero team member create" | "honkzero team member remove" | "honkzero team member update" | "honkzero team update" | "honkzero team invite" | "honkzero team invite create" | "honkzero team invite list" | "honkzero team invite resend" | "honkzero team invite revoke" | "honkzero team invitation" | "honkzero team invitation create" | "honkzero team invitation list" | "honkzero team invitation resend" | "honkzero team invitation revoke" | "honkzero team list" | "honkzero tui" | "honkzero uninstall" | "honkzero update" | "honkzero waitlist" | "honkzero waitlist show" | "honkzero watch" | "honkzero workflow" | "honkzero workflow show" | "honkzero workspace" | "honkzero workspace delete" | "honkzero workspace detail" | "honkzero workspace detail list" | "honkzero workspace detail show" | "honkzero workspace plan" | "honkzero workspace plan update" | "honkzero workspace restore" | "honkzero workspace create" | "honkzero workspace event" | "honkzero workspace event list" | "honkzero workspace invite" | "honkzero workspace invite create" | "honkzero workspace invite list" | "honkzero workspace invite resend" | "honkzero workspace invite revoke" | "honkzero workspace invitation" | "honkzero workspace invitation create" | "honkzero workspace invitation list" | "honkzero workspace invitation resend" | "honkzero workspace invitation revoke" | "honkzero workspace invite show" | "honkzero workspace list" | "honkzero workspace member" | "honkzero workspace member remove" | "honkzero workspace member update" | "honkzero workspace persona" | "honkzero workspace persona proposal" | "honkzero workspace persona proposal approve" | "honkzero workspace persona proposal dismiss" | "honkzero workspace persona proposal list" | "honkzero workspace show" | "honkzero workspace workflow" | "honkzero workspace workflow preview" | "honkzero workspace workflow preview create" | "honkzero workspace workflow update" | "honkzero workspace writing" | "honkzero workspace writing skill" | "honkzero workspace writing skill list" | "honkzero workspace writing skill update" | "accept_persona_memory" | "accept_project_transfer" | "create_project_repository" | "approve_auth_code" | "approve_persona_proposal" | "cancel_project_transfer" | "create_feature" | "check_feature_publication_text" | "check_repository_connection" | "claim_account" | "complete_feature_externally" | "create_command_change_approval" | "create_feature_draft" | "create_feature_feedback" | "create_feature_question" | "create_feature_review" | "create_feature_review_loop" | "create_feedback" | "create_feedback_reviewer" | "create_goal" | "create_project" | "create_project_invitation" | "create_run_context_reinspection" | "create_run_decision_approval" | "create_run_feedback" | "create_run_review_feedback_assessment" | "create_run_review_feedback_refresh" | "create_run_review_feedback_revision" | "create_runner_trust_policy" | "create_schedule" | "create_autopilot" | "create_changelog_entry" | "create_changelog_publication" | "create_workspace" | "create_team_invitation" | "update_run_decision" | "decline_project_transfer" | "delete_feature" | "delete_feedback_reviewer" | "delete_persona_memory" | "delete_schedule" | "delete_workflow" | "delete_team_member" | "get_persona_skill_diff" | "dismiss_persona_proposal" | "dismiss_run_finding" | "export_persona_skill" | "get_account_project" | "get_agent_guide" | "get_browser_approval" | "get_changelog_entry" | "get_command_change" | "get_feature" | "get_feature_by_id" | "get_feature_evidence" | "get_feedback_preferences" | "get_goal" | "get_workspace_member" | "get_persona_skill" | "get_project" | "get_project_approver" | "get_project_changelog_entry" | "get_project_context" | "update_project_instructions" | "create_project_context_correction" | "get_project_readiness" | "get_project_transfer_preview" | "get_project_usage" | "get_repository_connection" | "get_run" | "get_run_by_id" | "get_run_progress" | "get_run_step" | "get_run_step_diff" | "get_run_usage" | "get_workflow" | "list_feature_feedback" | "list_feedback_reviewers" | "list_agent_guides" | "list_feature_history" | "list_features" | "list_goal_measurements" | "list_goals" | "list_governance_events" | "list_persona_memories" | "list_persona_proposals" | "list_persona_skill_versions" | "list_persona_skills" | "list_project_transfers" | "list_projects" | "list_deletions" | "list_run_activities" | "list_run_context_reinspections" | "list_run_decisions" | "list_run_findings" | "list_run_review_feedback" | "list_run_review_feedback_rounds" | "list_run_steps" | "list_runner_trust_policies" | "list_runners" | "get_runner" | "list_ship_runners" | "create_ship_runner" | "create_task" | "create_runner_request" | "get_runner_request" | "delete_ship_runner" | "list_changelog_entries" | "list_shipping_teams" | "update_shipping_teams" | "list_writing_skills" | "update_writing_skills" | "list_project_writing_skills" | "update_project_writing_skills" | "list_shared_workspace_writing_skills" | "update_shared_workspace_writing_skills" | "list_command_changes" | "update_runner" | "list_runs" | "list_schedules" | "list_schedule_findings" | "list_autopilots" | "list_team_invitations" | "list_workspaces" | "get_workspace" | "open_feature_evidence" | "prepare_feature_action" | "prepare_feature_build" | "prepare_feature_capture" | "preview_workflow" | "create_feature_publication" | "delete_workspace" | "delete_project" | "delete_project_permanently" | "delete_deletion" | "delete_persona_skill" | "delete_persona_reference" | "delete_account" | "create_project_transfer" | "resend_team_invitation" | "restore_feature" | "restore_persona_skill" | "restore_persona_skill_version" | "restore_project" | "restore_workspace" | "retry_run" | "retry_run_step" | "delete_runner_trust_policy" | "revoke_autopilot" | "delete_team_invitation" | "set_current_feature" | "start_run" | "delete_feature_publication" | "stop_run" | "stop_run_step" | "update_account_project" | "update_command_change" | "update_feature" | "update_feature_feedback" | "update_goal" | "update_persona_memory" | "update_persona_skill" | "update_run" | "update_project_approver" | "update_project_default_agent" | "update_project_transfer" | "update_repository_connection" | "update_schedule" | "update_autopilot" | "update_workflow" | "update_workspace" | "update_team_member" | "request" | "startup" | "tool";
+            operation: "command" | "honkzero" | "honkzero account" | "honkzero account delete" | "honkzero account show" | "honkzero agent" | "honkzero agent guide" | "honkzero agent guide list" | "honkzero agent guide show" | "honkzero agent token" | "honkzero agent token create" | "honkzero agent token delete" | "honkzero agent token update" | "honkzero api" | "honkzero approval" | "honkzero approval show" | "honkzero ask" | "honkzero auth" | "honkzero auth approve" | "honkzero auth check" | "honkzero auth claim" | "honkzero auth login" | "honkzero auth logout" | "honkzero auth renew" | "honkzero auth signup" | "honkzero changelog" | "honkzero changelog create" | "honkzero changelog list" | "honkzero changelog publication" | "honkzero changelog publication create" | "honkzero changelog show" | "honkzero cli" | "honkzero cli check" | "honkzero cli search" | "honkzero completion" | "honkzero completion bash" | "honkzero completion fish" | "honkzero completion powershell" | "honkzero completion zsh" | "honkzero config" | "honkzero config check" | "honkzero config update" | "honkzero connect" | "honkzero connection" | "honkzero connection list" | "honkzero connection show" | "honkzero console" | "honkzero debug" | "honkzero debug config" | "honkzero debug config show" | "honkzero debug path" | "honkzero debug path list" | "honkzero debug path show" | "honkzero decision" | "honkzero decision list" | "honkzero deletion" | "honkzero deletion delete" | "honkzero deletion list" | "honkzero doctor" | "honkzero feature" | "honkzero feature adoption" | "honkzero feature adoption create" | "honkzero feature build" | "honkzero feature complete" | "honkzero feature context" | "honkzero feature context show" | "honkzero feature create" | "honkzero feature current" | "honkzero feature current show" | "honkzero feature delete" | "honkzero feature draft" | "honkzero feature draft create" | "honkzero feature feedback" | "honkzero feature feedback create" | "honkzero feature feedback list" | "honkzero feature feedback update" | "honkzero feature list" | "honkzero feature merge" | "honkzero feature merge readiness" | "honkzero feature merge readiness show" | "honkzero feature pull" | "honkzero feature pull request" | "honkzero feature pull request create" | "honkzero feature pull request list" | "honkzero feature pull request show" | "honkzero feature pull request update" | "honkzero feature next" | "honkzero feature outcome" | "honkzero feature outcome create" | "honkzero feature outcome show" | "honkzero feature prepare" | "honkzero feature progress" | "honkzero feature progress list" | "honkzero feature project" | "honkzero feature project show" | "honkzero feature repository" | "honkzero feature repository delete" | "honkzero feature plan" | "honkzero feature plan create" | "honkzero feature publication" | "honkzero feature publication create" | "honkzero feature publication show" | "honkzero feature publication stop" | "honkzero feature question" | "honkzero feature question create" | "honkzero feature restore" | "honkzero feature retry" | "honkzero feature review" | "honkzero feature review create" | "honkzero feature review human" | "honkzero feature review human show" | "honkzero feature review loop" | "honkzero feature review loop create" | "honkzero feature review loop stop" | "honkzero feature revision" | "honkzero feature revision list" | "honkzero feature rex" | "honkzero feature rex action" | "honkzero feature rex action show" | "honkzero feature rex choice" | "honkzero feature rex choice list" | "honkzero feature rex open" | "honkzero feature show" | "honkzero feature spec" | "honkzero feature spec show" | "honkzero feature spec update" | "honkzero feature start" | "honkzero feature stop" | "honkzero feature switch" | "honkzero feature update" | "honkzero feedback" | "honkzero feedback create" | "honkzero feedback preference" | "honkzero feedback preference show" | "honkzero fetch" | "honkzero init" | "honkzero install" | "honkzero link" | "honkzero link show" | "honkzero local" | "honkzero local check" | "honkzero local preview" | "honkzero local preview log" | "honkzero local preview log show" | "honkzero local preview show" | "honkzero local preview start" | "honkzero local preview stop" | "honkzero local setup" | "honkzero logs" | "honkzero member" | "honkzero member list" | "honkzero member show" | "honkzero onboarding" | "honkzero organization invitation" | "honkzero organization invitation create" | "honkzero organization invitation list" | "honkzero organization invitation resend" | "honkzero organization invitation revoke" | "honkzero pause" | "honkzero persona" | "honkzero persona memory" | "honkzero persona memory accept" | "honkzero persona memory delete" | "honkzero persona memory list" | "honkzero persona memory update" | "honkzero persona proposal" | "honkzero persona proposal approve" | "honkzero persona proposal dismiss" | "honkzero persona proposal list" | "honkzero persona reference" | "honkzero persona reference delete" | "honkzero persona reference update" | "honkzero persona share" | "honkzero persona share create" | "honkzero persona share delete" | "honkzero persona skill" | "honkzero persona skill delete" | "honkzero persona skill diff" | "honkzero persona skill diff show" | "honkzero persona skill export" | "honkzero persona skill export show" | "honkzero persona skill list" | "honkzero persona skill restore" | "honkzero persona skill show" | "honkzero persona skill update" | "honkzero persona skill version" | "honkzero persona skill version list" | "honkzero persona skill version restore" | "honkzero persona writing" | "honkzero persona writing skill" | "honkzero persona writing skill list" | "honkzero persona writing skill update" | "honkzero preview" | "honkzero preview serve" | "honkzero project" | "honkzero project command" | "honkzero project command change" | "honkzero project command change approval" | "honkzero project command change approval create" | "honkzero project command change list" | "honkzero project command change show" | "honkzero project command change update" | "honkzero project event" | "honkzero project event list" | "honkzero project invite" | "honkzero project invite create" | "honkzero project invite list" | "honkzero project invitation" | "honkzero project invitation create" | "honkzero project invitation list" | "honkzero project ship" | "honkzero project ship runner" | "honkzero project ship runner create" | "honkzero project ship runner delete" | "honkzero project ship runner list" | "honkzero project shipping" | "honkzero project shipping team" | "honkzero project shipping team list" | "honkzero project shipping team update" | "honkzero project transfer" | "honkzero project transfer accept" | "honkzero project transfer cancel" | "honkzero project transfer create" | "honkzero project transfer decline" | "honkzero project transfer list" | "honkzero project transfer show" | "honkzero project transfer update" | "honkzero repository" | "honkzero repository context" | "honkzero repository context show" | "honkzero repository deployment" | "honkzero repository deployment create" | "honkzero repository deployment list" | "honkzero repository list" | "honkzero repository request" | "honkzero repository request create" | "honkzero repository ship" | "honkzero repository ship runner" | "honkzero repository ship runner create" | "honkzero repository ship runner delete" | "honkzero repository ship runner list" | "honkzero repository shipping" | "honkzero repository shipping team" | "honkzero repository shipping team list" | "honkzero repository shipping team update" | "honkzero repository show" | "honkzero repository transfer" | "honkzero repository transfer create" | "honkzero repository workflow step" | "honkzero repository workflow step update" | "honkzero run" | "honkzero run activity" | "honkzero run activity list" | "honkzero run context" | "honkzero run context reinspection" | "honkzero run context reinspection create" | "honkzero run context reinspection list" | "honkzero run decision" | "honkzero run decision approval" | "honkzero run decision approval create" | "honkzero run decision list" | "honkzero run decision update" | "honkzero run feedback" | "honkzero run feedback create" | "honkzero run finding" | "honkzero run finding dismiss" | "honkzero run finding list" | "honkzero run list" | "honkzero run log" | "honkzero run log show" | "honkzero run next" | "honkzero run progress" | "honkzero run progress show" | "honkzero run retry" | "honkzero run review" | "honkzero run review feedback" | "honkzero run review feedback assessment" | "honkzero run review feedback assessment create" | "honkzero run review feedback list" | "honkzero run review feedback refresh" | "honkzero run review feedback refresh create" | "honkzero run review feedback revision" | "honkzero run review feedback revision create" | "honkzero run review feedback round" | "honkzero run review feedback round list" | "honkzero run show" | "honkzero run step" | "honkzero run step diff" | "honkzero run step diff show" | "honkzero run step list" | "honkzero run step retry" | "honkzero run step show" | "honkzero run step stop" | "honkzero run stop" | "honkzero run update" | "honkzero run usage" | "honkzero run usage show" | "honkzero runner" | "honkzero runner bind" | "honkzero runner config" | "honkzero runner config reset" | "honkzero runner config show" | "honkzero runner config update" | "honkzero runner connect" | "honkzero runner delete" | "honkzero runner disconnect" | "honkzero runner inspect" | "honkzero runner list" | "honkzero runner reconcile" | "honkzero runner relocate" | "honkzero runner renew" | "honkzero runner request" | "honkzero runner request create" | "honkzero runner request show" | "honkzero runner result" | "honkzero runner result update" | "honkzero runner session" | "honkzero runner session end" | "honkzero runner settle" | "honkzero runner show" | "honkzero runner start" | "honkzero runner status" | "honkzero runner sync" | "honkzero runner update" | "honkzero runtime" | "honkzero runtime execute" | "honkzero runtime mcp-relay" | "honkzero runtime publication-action" | "honkzero runtime review-action" | "honkzero runtime setup" | "honkzero schema" | "honkzero secret" | "honkzero secret create" | "honkzero secret remove" | "honkzero secret update" | "honkzero service" | "honkzero service maintain" | "honkzero service upgrade" | "honkzero setup" | "honkzero setup remove" | "honkzero shell" | "honkzero shell init" | "honkzero start" | "honkzero status" | "honkzero stop" | "honkzero task" | "honkzero task create" | "honkzero team" | "honkzero team create" | "honkzero team member" | "honkzero team member create" | "honkzero team member remove" | "honkzero team member update" | "honkzero team switch" | "honkzero team tracking" | "honkzero team tracking show" | "honkzero team tracking update" | "honkzero team update" | "honkzero workspace update" | "honkzero team invite" | "honkzero team invite create" | "honkzero team invite list" | "honkzero team invite resend" | "honkzero team invite revoke" | "honkzero team invitation" | "honkzero team invitation create" | "honkzero team invitation list" | "honkzero team invitation resend" | "honkzero team invitation revoke" | "honkzero team list" | "honkzero team restore" | "honkzero team show" | "honkzero team context" | "honkzero team context show" | "honkzero team repository" | "honkzero team repository delete" | "honkzero team trust" | "honkzero team trust create" | "honkzero team trust list" | "honkzero team trust revoke" | "honkzero team workflow step" | "honkzero team workflow step update" | "honkzero tui" | "honkzero uninstall" | "honkzero update" | "honkzero waitlist" | "honkzero waitlist show" | "honkzero watch" | "honkzero workflow" | "honkzero workflow show" | "honkzero workspace" | "honkzero workspace delete" | "honkzero workspace detail" | "honkzero workspace detail list" | "honkzero workspace detail show" | "honkzero workspace plan" | "honkzero workspace plan update" | "honkzero workspace restore" | "honkzero workspace create" | "honkzero workspace event" | "honkzero workspace event list" | "honkzero workspace invite" | "honkzero workspace invite create" | "honkzero workspace invite list" | "honkzero workspace invite resend" | "honkzero workspace invite revoke" | "honkzero workspace invitation" | "honkzero workspace invitation create" | "honkzero workspace invitation list" | "honkzero workspace invitation resend" | "honkzero workspace invitation revoke" | "honkzero workspace invite show" | "honkzero workspace list" | "honkzero workspace member" | "honkzero workspace member remove" | "honkzero workspace member update" | "honkzero workspace persona" | "honkzero workspace persona proposal" | "honkzero workspace persona proposal approve" | "honkzero workspace persona proposal dismiss" | "honkzero workspace persona proposal list" | "honkzero workspace show" | "honkzero workspace trust" | "honkzero workspace trust create" | "honkzero workspace trust list" | "honkzero workspace trust revoke" | "honkzero workspace workflow" | "honkzero workspace workflow preview" | "honkzero workspace workflow preview create" | "honkzero workspace workflow update" | "honkzero workspace writing" | "honkzero workspace writing skill" | "honkzero workspace writing skill list" | "honkzero workspace writing skill update" | "accept_persona_memory" | "accept_project_transfer" | "create_project_repository" | "create_repository_transfer" | "approve_auth_code" | "approve_persona_proposal" | "cancel_project_transfer" | "create_feature" | "check_feature_publication_text" | "check_repository_connection" | "claim_account" | "complete_feature_externally" | "create_command_change_approval" | "create_feature_draft" | "create_feature_feedback" | "create_feature_plan" | "create_feature_question" | "create_feature_review" | "create_feature_review_loop" | "create_feedback" | "create_feedback_reviewer" | "create_goal" | "create_project" | "create_project_invitation" | "create_pull_request_adoption" | "create_feature_pull_request" | "get_feature_pull_request" | "list_feature_pull_requests" | "update_feature_pull_request" | "create_run_context_reinspection" | "create_run_decision_approval" | "create_run_feedback" | "create_run_review_feedback_assessment" | "create_run_review_feedback_refresh" | "create_run_review_feedback_revision" | "create_runner_trust_policy" | "create_changelog_entry" | "create_changelog_publication" | "create_workspace" | "create_team_invitation" | "update_run_decision" | "decline_project_transfer" | "delete_feature" | "delete_feedback_reviewer" | "delete_persona_memory" | "delete_workflow" | "delete_team_member" | "delete_team_repository" | "get_persona_skill_diff" | "dismiss_persona_proposal" | "dismiss_run_finding" | "export_persona_skill" | "get_account_project" | "get_agent_guide" | "get_browser_approval" | "get_changelog_entry" | "get_command_change" | "get_current_feature" | "get_feature" | "get_feature_by_id" | "get_feature_evidence" | "get_feature_merge_readiness" | "get_feature_spec" | "get_feedback_preferences" | "get_goal" | "get_workspace_member" | "get_persona_skill" | "get_project" | "get_project_approver" | "get_project_changelog_entry" | "get_project_context" | "update_project_instructions" | "create_project_context_correction" | "get_project_readiness" | "get_project_transfer_preview" | "get_project_usage" | "get_repository_connection" | "get_run" | "get_repository" | "get_repository_context" | "get_team" | "get_team_context" | "get_team_tracking" | "get_run_by_id" | "get_run_progress" | "get_run_step" | "get_run_step_diff" | "get_run_usage" | "get_workflow" | "list_feature_feedback" | "list_feedback_reviewers" | "list_agent_guides" | "list_feature_history" | "list_features" | "list_goal_measurements" | "list_goals" | "list_governance_events" | "list_persona_memories" | "list_persona_proposals" | "list_persona_skill_versions" | "list_persona_skills" | "list_project_transfers" | "list_projects" | "list_deletions" | "list_run_activities" | "list_run_context_reinspections" | "list_decisions" | "list_run_decisions" | "list_run_findings" | "list_run_review_feedback" | "list_run_review_feedback_rounds" | "list_run_steps" | "list_runner_trust_policies" | "list_runners" | "get_runner" | "list_ship_runners" | "create_ship_runner" | "create_task" | "create_runner_request" | "get_runner_request" | "delete_ship_runner" | "list_changelog_entries" | "list_shipping_teams" | "update_shipping_teams" | "list_writing_skills" | "update_writing_skills" | "list_project_writing_skills" | "update_project_writing_skills" | "list_shared_workspace_writing_skills" | "update_shared_workspace_writing_skills" | "list_command_changes" | "update_runner" | "list_runs" | "list_repositories" | "list_repository_deployments" | "list_teams" | "list_team_invitations" | "list_workspaces" | "get_workspace" | "open_feature_evidence" | "prepare_feature_action" | "prepare_feature_build" | "prepare_feature_capture" | "preview_workflow" | "create_feature_publication" | "delete_workspace" | "delete_project" | "delete_project_permanently" | "delete_deletion" | "delete_persona_skill" | "delete_persona_reference" | "delete_account" | "create_project_transfer" | "resend_team_invitation" | "restore_feature" | "restore_persona_skill" | "restore_persona_skill_version" | "restore_project" | "restore_team" | "restore_workspace" | "retry_run" | "retry_run_step" | "delete_runner" | "delete_runner_trust_policy" | "delete_team_invitation" | "set_current_feature" | "start_run" | "delete_feature_repository" | "delete_feature_publication" | "stop_run" | "stop_run_step" | "update_account_project" | "update_command_change" | "update_feature" | "update_feature_spec" | "update_feature_feedback" | "update_goal" | "update_persona_memory" | "update_persona_skill" | "update_run" | "update_project_approver" | "update_project_default_agent" | "update_project_transfer" | "update_repository_connection" | "update_workflow" | "update_team" | "update_workspace" | "update_team_member" | "update_team_tracking" | "honkzero agent default" | "honkzero agent default update" | "honkzero garden" | "honkzero garden show" | "honkzero garden start" | "honkzero garden finding" | "honkzero garden finding list" | "honkzero garden finding update" | "get_repository_gardening" | "start_gardening" | "list_gardening_findings" | "update_gardening_finding" | "honkzero garden update" | "update_repository_gardening" | "honkzero goal" | "honkzero goal create" | "honkzero goal list" | "honkzero goal measurement" | "honkzero goal measurement list" | "honkzero goal show" | "honkzero goal update" | "honkzero instruction" | "honkzero instruction update" | "honkzero repository check" | "honkzero repository checkout" | "honkzero repository checkout create" | "honkzero repository checkout delete" | "honkzero repository checkout list" | "honkzero repository context correction" | "honkzero repository context correction create" | "honkzero repository create" | "honkzero repository delete" | "honkzero repository feedback" | "honkzero repository feedback reviewer" | "honkzero repository feedback reviewer create" | "honkzero repository feedback reviewer delete" | "honkzero repository feedback reviewer list" | "honkzero repository link" | "honkzero repository workflow" | "honkzero repository workflow check" | "honkzero repository workflow delete" | "honkzero repository workflow show" | "honkzero repository workflow update" | "honkzero team approver" | "honkzero team approver show" | "honkzero team approver update" | "honkzero team changelog" | "honkzero team changelog entry" | "honkzero team changelog entry show" | "honkzero team changelog publishing" | "honkzero team changelog publishing show" | "honkzero team changelog publishing update" | "honkzero team workflow" | "honkzero team workflow check" | "honkzero team workflow delete" | "honkzero team workflow show" | "honkzero team workflow update" | "honkzero team writing" | "honkzero team writing skill" | "honkzero team writing skill list" | "honkzero team writing skill update" | "honkzero usage" | "honkzero usage show" | "create_context_correction" | "create_repository" | "delete_repository" | "delete_repository_workflow" | "get_readiness" | "get_repository_workflow" | "get_team_approver" | "get_team_changelog_entry" | "get_usage" | "list_team_writing_skills" | "preview_repository_workflow" | "update_default_agent" | "update_instructions" | "update_repository_workflow" | "update_team_approver" | "update_team_writing_skills" | "honkzero feature pr" | "honkzero feature pr create" | "honkzero feature pr list" | "honkzero feature pr show" | "honkzero feature pr update" | "honkzero repository update" | "update_repository" | "request" | "startup" | "tool";
             /** @enum {unknown} */
             error_type: "panic" | "panic_nil" | "panic_string" | "panic_bool" | "panic_int" | "panic_uint" | "panic_float" | "panic_complex" | "panic_array" | "panic_chan" | "panic_func" | "panic_interface" | "panic_map" | "panic_pointer" | "panic_slice" | "panic_struct" | "panic_unsafe_pointer" | "internal_error" | "error" | "type_error" | "range_error" | "syntax_error" | "reference_error" | "uri_error" | "eval_error";
             frames: components["schemas"]["CrashReportFrame"][];
@@ -6175,22 +6832,7 @@ export interface components {
             file?: string & unknown;
             line?: number;
         };
-        CreateFeature: {
-            feature: components["schemas"]["FeatureWriteFields"] & {
-                /** @description Leave out or send null. */
-                expected_version?: null;
-                request_key?: components["schemas"]["RequestKey"];
-            };
-        };
-        CreateFeatureFeedback: {
-            feedback: components["schemas"]["FeedbackTarget"] & {
-                /** @description 1–4,000 characters after trimming. */
-                message: string;
-                supersedes_feedback_id?: string;
-                request_key?: components["schemas"]["RequestKey"];
-            };
-        };
-        CreateProjectContextCorrection: {
+        CreateContextCorrection: {
             context_correction: {
                 /** @description Saved repository context ID. */
                 context_id: string;
@@ -6202,6 +6844,30 @@ export interface components {
                  * @description Unique key to reuse when retrying the correction.
                  */
                 request_key: string;
+            };
+        };
+        CreateFeature: {
+            feature: components["schemas"]["FeatureWriteFields"] & {
+                continue_from?: components["schemas"]["FeatureContinuation"];
+                /** @description Leave out or send null. */
+                expected_version?: null;
+                request_key?: components["schemas"]["RequestKey"];
+                /** @description Link your retained finding and share its evidence with this feature. */
+                gardening_finding_id?: string;
+                /** @description The finding's current result ID from garden show. */
+                gardening_result_id?: string;
+                /** @description The current triage version. Send all three gardening fields with a request key. */
+                gardening_version?: number;
+                team?: components["schemas"]["WorkTeamChoice"];
+                repository_id?: components["schemas"]["WorkRepositoryChoice"];
+            };
+        };
+        CreateFeatureFeedback: {
+            feedback: components["schemas"]["FeedbackTarget"] & {
+                /** @description 1–4,000 characters after trimming. */
+                message: string;
+                supersedes_feedback_id?: string;
+                request_key?: components["schemas"]["RequestKey"];
             };
         };
         CreatedRunnerRequest: {
@@ -6217,7 +6883,6 @@ export interface components {
             id: string;
             last_seen_at: components["schemas"]["NullableDateTime"];
             next_step: components["schemas"]["RunnerRequestNextStep"];
-            project_id: string;
             repository_id: string;
             repository_name: string;
             /** @description Whether the person chose to resume the feature's build once the runner checks in. */
@@ -6238,11 +6903,37 @@ export interface components {
             status: "waiting_for_runner" | "approval_pending" | "expired" | "approved_without_repository" | "connecting" | "ready" | "ended" | "request_expired";
             /** @description One sentence for a person: what happened and what to do. */
             summary: string;
+            /** @description Its team; null in a personal workspace. */
+            team_id: string | null;
+            /** @description Its workspace. */
+            workspace_id: string;
+        };
+        CurrentFeature: {
+            feature?: components["schemas"]["FeatureSummary"];
+            /** @description Current feature's public ID, or null. */
+            current_feature_id: string | null;
         };
         /** @description Page cursor from a Honkzero response. Pass it back unchanged. */
         Cursor: string;
         /** Format: date-time */
         DateTime: string;
+        DecisionGroup: {
+            workspace_id: string;
+            team_id: string | null;
+            feature_id: string | null;
+            title: string;
+            /**
+             * Format: date-time
+             * @description Time of the newest pending question.
+             */
+            waiting_since: string;
+            decisions: components["schemas"]["PendingDecision"][];
+        };
+        DefaultAgent: {
+            /** @description Agent new work starts with. */
+            default_agent: string | null;
+            id: string;
+        };
         Deletion: {
             deleted_at: components["schemas"]["DateTime"];
             id: string;
@@ -6250,13 +6941,13 @@ export interface components {
              * @description What was deleted.
              * @enum {string}
              */
-            kind: "project" | "workspace" | "persona_skill" | "feature";
+            kind: "workspace" | "team" | "persona_skill" | "feature";
             /** @description Its full name when deleted. */
             name: string;
-            /** @description ID of a deleted feature's project. Null for other kinds. */
+            /** @description ID of a deleted feature's team or personal workspace. Null for other kinds. */
             project_id: string | null;
             restorable_until: components["schemas"]["DateTime"];
-            /** @description ID of the deleted project, workspace, persona skill or feature. */
+            /** @description ID of the deleted workspace, team, persona skill or feature. */
             subject_id: string;
         };
         /** @description With confirmation_required: what the delete removes and the confirm value to send. */
@@ -6266,22 +6957,38 @@ export interface components {
             /** @description What the delete removes. */
             consequences: string[];
         };
+        DeliveryPart: {
+            target_id?: string;
+            repository_id?: string;
+            repository?: string;
+            run_id?: string;
+            /** @description Current repository outcome, including missing work or evidence. */
+            state: string;
+            status?: components["schemas"]["RunStatus"];
+            /** @enum {string|null} */
+            outcome?: "verified" | "not_verified" | "shipped" | "merged" | "kept" | "no_change" | "rejected" | "cancelled" | null;
+            rollout?: string | null;
+            release_check?: string | null;
+            production_check?: string | null;
+        };
         DeployCommandTerms: {
-            /** @description The deploy.command, run with /bin/sh -c in the merged checkout. */
+            /** @description The ship command, run with /bin/sh -c in the merged checkout. */
             command: string;
-            /** @description The deploy's environment: top-level env with deploy.env over it. Absent on older deploys. */
+            /** @description The deploy's environment: top-level env with ship.env over it. Absent on older deploys. */
             env?: {
                 [key: string]: string;
             };
-            /** @description Hosts, or host:port pairs, the deploy can reach (deploy.network). */
+            /** @description Hosts, or host:port pairs, the deploy can reach (ship.network). */
             network_hosts: string[];
-            /** @description Secret names from deploy.secrets, never values. */
+            /** @description Secret names from ship.secrets, never values. */
             secrets: string[];
         };
         DeployItemTerms: {
             name: string;
             /** @description Run with /bin/sh -c in the merged checkout. */
             command: string;
+            /** @description Git history available to this command, starting at the merge commit. */
+            history?: number | "full";
             /** @description The command's environment. */
             env: {
                 [key: string]: string;
@@ -6295,6 +7002,15 @@ export interface components {
             /** @description The deploy commands, run in order. */
             items: components["schemas"]["DeployItemTerms"][];
         };
+        DeployRevision: {
+            main: string | null;
+            migrations: string[] | null;
+            parents: {
+                [key: string]: string | null;
+            } | null;
+            revision: string;
+            status: string | null;
+        };
         DeployTerms: components["schemas"]["DeployCommandTerms"] | components["schemas"]["DeployItemsTerms"];
         DiffRef: {
             sha256: components["schemas"]["Sha256"];
@@ -6306,7 +7022,7 @@ export interface components {
              * @description Error code. See docs/api.md#error-codes.
              * @enum {string}
              */
-            code: "action_finished" | "admin_forbidden" | "admission_required" | "attestation_required" | "browser_required" | "bundle_changed" | "bundle_mismatch" | "bundle_not_ready" | "bundle_too_large" | "challenge_invalid" | "challenge_required" | "challenge_used" | "changed_target" | "changelog_publishing_off" | "checkpoint_changed" | "checkpoint_not_running" | "checkpoint_unconfirmed" | "checks_identity_required" | "claim_required" | "code_not_kept" | "confirmation_required" | "companion_upgrade_required" | "computer_limit" | "conflict" | "context_size_exceeded" | "deadline_changed" | "deploy_digest_mismatch" | "device_runner" | "diff_changed" | "diff_chunk_changed" | "diff_chunk_mismatch" | "diff_completed" | "diff_incomplete" | "diff_mismatch" | "diff_unreadable" | "docs_requests_full" | "draft_in_progress" | "email_required" | "email_unavailable" | "expired_grant" | "flag_changed" | "handoff_busy" | "handoff_changed" | "head_mismatch" | "identity_changed" | "identity_mismatch" | "identity_unavailable" | "implementation_blocked" | "implementation_exists" | "independent_identity_required" | "invalid_bundle" | "invalid_changed_paths" | "invalid_checkpoint" | "invalid_commands" | "invalid_context" | "invalid_cursor" | "invalid_diff" | "invalid_diff_chunk" | "invalid_failure_code" | "invalid_features" | "invalid_host" | "invalid_identity_token" | "invalid_image" | "invalid_instructions" | "invalid_invitation" | "invalid_json" | "invalid_kind" | "invalid_kinds" | "invalid_project" | "invalid_provider" | "invalid_publisher" | "invalid_release" | "invalid_release_token_request" | "invalid_reported" | "invalid_repositories" | "invalid_repository" | "invalid_request" | "invalid_request_key" | "invalid_result" | "invalid_review_result" | "invalid_revision" | "invalid_sandbox" | "invalid_scope" | "invalid_session_mode" | "invalid_source_revision" | "invalid_teammates" | "invalid_token" | "invalid_usage" | "invalid_usage_limit" | "invalid_visual_report" | "invalid_work_for" | "lease_active" | "lease_expired" | "lease_lost" | "legacy_request_key" | "missing_artifact" | "missing_evidence" | "missing_identity" | "no_free_slot" | "no_projects" | "not_found" | "not_kept" | "observation_changed" | "observation_required" | "own_repository" | "pairing_expired" | "pairing_used" | "permission_denied" | "policy_mismatch" | "preview_unavailable" | "private_sibling_on_actions_runner" | "project_choice_required" | "project_deleted" | "project_limit" | "project_required" | "publication_blocked" | "publication_observation_pending" | "publication_runner_update_required" | "publication_stopped" | "publication_target_changed" | "publication_update_changed" | "publication_update_stopped" | "publisher_unavailable" | "publisher_update_required" | "rate_limited" | "recovery_identity_mismatch" | "recovery_required" | "referenced_skill" | "release_changed" | "release_token_block_own" | "release_token_refused" | "release_tokens_stopped" | "release_tokens_unavailable" | "release_unavailable" | "repositories_changed" | "repository_access_required" | "repository_choice_required" | "repository_not_eligible" | "repository_listed" | "repository_not_in_project" | "repository_requests_full" | "repository_not_linked" | "repository_verification_unavailable" | "request_changed" | "request_key_in_use" | "request_too_large" | "requester_only" | "restore_blocked" | "result_changed" | "review_stale" | "revision_identity_required" | "runner_busy" | "runner_kind_conflict" | "runner_required" | "scope_changed" | "sequence_gap" | "session_ended" | "session_runner" | "signup_paused" | "source_choice_required" | "stale_proposal" | "stale_publication" | "stale_version" | "step_finished" | "step_moved" | "team_project_required" | "token_replayed" | "transfer_required" | "unapproved_draft" | "unknown_teammate" | "unsupported_action" | "unsupported_platform" | "unsupported_step" | "workspace_frozen";
+            code: "action_finished" | "admin_forbidden" | "admission_required" | "assignment_expired" | "attestation_required" | "browser_required" | "challenge_invalid" | "challenge_required" | "challenge_used" | "changed_target" | "changelog_publishing_off" | "checkpoint_changed" | "checkpoint_unconfirmed" | "checks_identity_required" | "checks_pending" | "claim_required" | "code_not_ready" | "code_ref_missing" | "confirmation_required" | "companion_upgrade_required" | "command_approval_required" | "computer_limit" | "conflict" | "context_size_exceeded" | "deadline_changed" | "deploy_approval_required" | "deploy_digest_mismatch" | "deploy_superseded" | "device_runner" | "diff_changed" | "diff_chunk_changed" | "diff_chunk_mismatch" | "diff_completed" | "diff_incomplete" | "diff_mismatch" | "diff_unreadable" | "docs_requests_full" | "draft_in_progress" | "email_required" | "email_unavailable" | "expired_grant" | "flag_changed" | "handoff_busy" | "handoff_changed" | "head_mismatch" | "identity_changed" | "identity_mismatch" | "identity_unavailable" | "implementation_blocked" | "implementation_exists" | "independent_identity_required" | "invalid_changed_paths" | "invalid_checkpoint" | "invalid_commands" | "invalid_context" | "invalid_cursor" | "invalid_diff" | "invalid_diff_chunk" | "invalid_failure_code" | "invalid_features" | "invalid_host" | "invalid_identity_token" | "invalid_image" | "invalid_instructions" | "invalid_invitation" | "invalid_json" | "invalid_kind" | "invalid_kinds" | "invalid_project" | "invalid_provider" | "invalid_publisher" | "invalid_release" | "invalid_release_token_request" | "invalid_reported" | "invalid_repositories" | "invalid_repository" | "invalid_request" | "invalid_request_key" | "invalid_result" | "invalid_review_result" | "invalid_revision" | "invalid_sandbox" | "invalid_scope" | "invalid_session_mode" | "invalid_sharing_mode" | "invalid_source_revision" | "invalid_team" | "invalid_teammates" | "invalid_teams" | "invalid_token" | "invalid_upload" | "invalid_usage" | "invalid_usage_limit" | "invalid_visual_report" | "invalid_work_for" | "lease_active" | "lease_expired" | "lease_lost" | "legacy_request_key" | "missing_artifact" | "missing_evidence" | "missing_identity" | "no_free_slot" | "no_projects" | "not_found" | "not_kept" | "observation_changed" | "observation_required" | "own_repository" | "pairing_expired" | "pairing_used" | "permission_denied" | "policy_mismatch" | "preview_unavailable" | "private_sibling_on_actions_runner" | "project_choice_required" | "project_deleted" | "project_limit" | "project_required" | "publication_blocked" | "publication_observation_pending" | "publication_runner_update_required" | "publication_stopped" | "publication_target_changed" | "publication_update_changed" | "publication_update_stopped" | "publisher_unavailable" | "publisher_update_required" | "rate_limited" | "recovery_identity_mismatch" | "recovery_required" | "referenced_skill" | "release_changed" | "release_token_block_own" | "release_token_refused" | "release_tokens_stopped" | "release_tokens_unavailable" | "release_unavailable" | "repositories_changed" | "repository_access_required" | "repository_choice_required" | "repository_not_eligible" | "repository_listed" | "repository_not_in_workspace" | "repository_not_readable" | "repository_requests_full" | "repository_not_linked" | "repository_verification_unavailable" | "request_changed" | "request_key_in_use" | "request_too_large" | "requester_only" | "restore_blocked" | "result_changed" | "result_differs" | "review_stale" | "revision_identity_required" | "runner_busy" | "runner_kind_conflict" | "runner_required" | "scope_changed" | "sequence_gap" | "session_ended" | "session_runner" | "signup_paused" | "source_choice_required" | "stale_proposal" | "stale_publication" | "stale_version" | "step_finished" | "step_moved" | "superseded" | "team_choice_required" | "team_project_required" | "team_required" | "token_replayed" | "transfer_required" | "unapproved_draft" | "unknown_team" | "unknown_teammate" | "unsupported_action" | "unsupported_platform" | "unsupported_step" | "upload_missing" | "workspace_frozen";
             message: string;
             choices?: components["schemas"]["ImplementationSource"][];
             challenge?: components["schemas"]["AgentSignupChallenge"];
@@ -6327,7 +7043,7 @@ export interface components {
             /** @constant */
             version: 1;
             /** @enum {string} */
-            category: "quiet" | "finding" | "decision";
+            category: "quiet" | "incomplete" | "finding" | "decision";
             summary: string;
             evidence?: string[];
             question?: string;
@@ -6350,18 +7066,31 @@ export interface components {
         /** @description A feature and its current state. */
         Feature: {
             brief: components["schemas"]["FeatureBrief"];
+            brief_image?: components["schemas"]["BriefImage"];
             completion?: components["schemas"]["Completion"];
             id: string;
             inbox?: components["schemas"]["FeatureInbox"];
-            /** @description Feature number within the project. */
+            /**
+             * Format: date-time
+             * @description When every remaining repository reached its workflow's end.
+             */
+            landed_at: string | null;
+            /** @description Feature number within its team or personal workspace. */
             number: number | null;
-            project_id: string;
             source_finding_id?: string | null;
             source_result_id?: string | null;
+            /** @description Its team; null in a personal workspace. */
+            team_id: string | null;
+            /** @description ID shared by related changes. */
+            thread_id: string;
+            /** @description Title of the original brief when visible. */
+            thread_title: string;
             /** Format: date-time */
             updated_at?: string;
             version: number;
             web_path: string;
+            /** @description Its workspace. */
+            workspace_id: string;
         };
         FeatureActionStatus: {
             outcome: {
@@ -6384,22 +7113,75 @@ export interface components {
             stop_requested: boolean;
         };
         FeatureBrief: components["schemas"]["BriefContent"] & {
-            /** @enum {string} */
+            /**
+             * @description Brief disposition only. Use progress and the run outcome for delivery.
+             * @enum {string}
+             */
             status: "queued" | "needs_decision" | "deferred" | "rejected" | "completed";
+        };
+        /** @description Feature ID to continue with a separate brief in the same team or personal workspace. */
+        FeatureContinuation: string;
+        /** @description Recorded delivery for the current run, separate from the build report. */
+        FeatureDelivery: {
+            /** @description Recorded delivery decisions, newest first. An agent decision does not establish human approval. */
+            decisions: {
+                kind: string;
+                outcome: string;
+                via: string | null;
+                decided_at: components["schemas"]["NullableDateTime"];
+                proposal_revision: string | null;
+            }[];
+            /** @description Matching deployment record at the current repository destination. A reservation alone proves no rollout. */
+            deployment: {
+                id: string;
+                revision: string;
+                /** @description Live revision observed at confirmation. */
+                served_revision: string | null;
+                reported_at: components["schemas"]["NullableDateTime"];
+                confirmed_at: components["schemas"]["NullableDateTime"];
+            } | null;
+            /** @description Revision serving this request when known for the repository. */
+            live_revision: string | null;
+            /** @description Other publication attempts, newest first. */
+            previous_publications: components["schemas"]["RunPublication"][];
+            publication: components["schemas"]["RunPublication"] | null;
+            /** @description Honkzero CLI releases recorded for this merge commit. Empty when unknown or inapplicable. */
+            release_versions: string[];
+            /** @description Merge, rollout (ship), release check (shipped) and production check (verify) attempts, newest first. */
+            steps: {
+                id: string;
+                kind: components["schemas"]["RunStepKind"];
+                status: components["schemas"]["RunStepStatus"];
+                executor: string;
+                finished_at: components["schemas"]["NullableDateTime"];
+                retry_of_id: string | null;
+                checks_complete: boolean;
+                checks: {
+                    name: string | null;
+                    /** @enum {string} */
+                    status: "passed" | "failed" | "not_run";
+                    exit_status: number | null;
+                }[];
+            }[];
         };
         FeatureDetail: components["schemas"]["Feature"] & {
             code_review: components["schemas"]["CodeReviewStatus"] | null;
+            delivery: components["schemas"]["FeatureDelivery"] | null;
+            delivery_status: string | null;
             draft: components["schemas"]["FeatureDraftStatus"] | null;
             execution_observation: Record<string, never> | null;
             feedback: components["schemas"]["FeatureFeedback"][];
-            feedback_target: components["schemas"]["FeedbackTarget"];
+            /** @description Unavailable when feedback would reach a different build. */
+            feedback_target: components["schemas"]["FeedbackTarget"] | null;
             /** @description Files the current build changed, by path. The diff is read separately. */
             file_changes: components["schemas"]["RunFileChange"][];
             /** @description False when the build changed more files than are shown. */
             file_changes_complete: boolean;
             latest_event: components["schemas"]["FeatureEvent"] | null;
+            mine?: boolean;
             next_step: components["schemas"]["NextStep"];
             progress: string;
+            repositories: components["schemas"]["FeatureRepository"][];
             result: components["schemas"]["RunStepResult"] | null;
             run: components["schemas"]["Run"] | null;
             /** @description The revision the feature's run started from, or null without one. */
@@ -6428,6 +7210,9 @@ export interface components {
             label: string;
         };
         FeatureDraftInputs: {
+            /** @description An uploaded screenshot for a new feature. */
+            brief_image_id?: string;
+            continue_from?: components["schemas"]["FeatureContinuation"];
             /** @description The feature to redraft. Omit to draft a new feature from request. */
             feature_id?: string;
             /** @description The brief revision you read. Required with feature_id. */
@@ -6436,7 +7221,8 @@ export interface components {
             request?: string;
             /** @description The person's corrections for a redraft, saved as feedback. */
             direction?: string;
-            /** @description Repository to draft from, for projects with several. */
+            team?: components["schemas"]["WorkTeamChoice"];
+            /** @description Repository to draft from, for workspaces with several. */
             repository_id?: string;
             /** @description Computer that drafts. */
             runner_source_id?: string;
@@ -6451,6 +7237,7 @@ export interface components {
             agent: components["schemas"]["FeatureDraftAgent"];
             /** @description The default branch the draft reads and the build starts from. */
             base_branch: string;
+            brief_image_supported: boolean;
             /** @description Whether the feature workflow opens a pull request. */
             opens_pull_request: boolean;
             /** @description The repository the brief is drafted from and built in. */
@@ -6558,7 +7345,7 @@ export interface components {
         FeatureEvent: {
             id: string;
             /** @enum {string} */
-            kind: "started" | "succeeded" | "failed" | "stopped" | "superseded" | "runtime_ready" | "context_refreshed" | "agent_started" | "command_started" | "verification_started" | "verification_passed" | "verification_reused" | "verification_failed" | "mcp_servers_available" | "mcp_tool_called" | "stop_requested" | "needs_recovery" | "decided" | "keep_failed" | "recovered" | "reconciled" | "lease_lapsed" | "review_file_left_out" | "persona_facet_ignored" | "persona_usage_reported" | "persona_memory_ignored" | "workflow_requested" | "comments_revision_requested" | "moved_to_current_commit" | "waiting_for_agent" | "waiting_for_runner" | "waiting_for_runner_update" | "workflow_halted" | "protected_path_changed" | "computer_disconnected" | "checks_changed" | "write_paths_changed" | "taken_over" | "corrections_dropped" | "command_approval_required" | "commands_stopped" | "docs_requested" | "repository_requested" | "repository_read" | "network_report_unenforced" | "usage_limit_reached" | "usage_limit_retried" | "retry_requested" | "bundle_refused" | "step_moved" | "production_check_failed" | "task_expired" | "stopped_by" | "pull_request_opened" | "pull_request_merged" | "pull_request_closed" | "pull_request_reopened" | "merge_failed" | "merge_conflict" | "changed_outside" | "conflict_fix_stopped" | "hook_stopped" | "merge_check_failed" | "merge_check_not_run" | "merge_check_reused" | "unsigned_commit" | "temporary_branch_left" | "fallback_runner" | "deploy_approval_required" | "deploy_not_approved" | "review_loop_ready" | "review_loop_blocked" | "review_loop_stopped";
+            kind: "started" | "succeeded" | "failed" | "stopped" | "superseded" | "runtime_ready" | "context_refreshed" | "agent_started" | "command_started" | "verification_started" | "verification_passed" | "verification_reused" | "verification_failed" | "mcp_servers_available" | "mcp_tool_called" | "stop_requested" | "needs_recovery" | "decided" | "direction_posted" | "direction_not_posted" | "keep_failed" | "recovered" | "reconciled" | "lease_lapsed" | "review_file_left_out" | "persona_facet_ignored" | "persona_usage_reported" | "persona_memory_ignored" | "workflow_requested" | "comments_revision_requested" | "moved_to_current_commit" | "waiting_for_agent" | "waiting_for_runner" | "waiting_for_runner_update" | "workflow_halted" | "protected_path_changed" | "computer_disconnected" | "checks_changed" | "write_paths_changed" | "taken_over" | "corrections_dropped" | "command_approval_required" | "commands_stopped" | "docs_requested" | "repository_requested" | "repository_read" | "network_report_unenforced" | "usage_limit_reached" | "usage_limit_retried" | "retry_requested" | "bundle_refused" | "step_moved" | "production_check_failed" | "shipped_check_failed" | "shipped_check_passed" | "task_expired" | "stopped_by" | "pull_request_opened" | "pull_request_merged" | "pull_request_closed" | "pull_request_reopened" | "merge_failed" | "merge_conflict" | "changed_outside" | "conflict_fix_stopped" | "hook_stopped" | "merge_check_failed" | "merge_check_not_run" | "merge_check_reused" | "unsigned_commit" | "temporary_branch_left" | "fallback_runner" | "deploy_approval_required" | "deploy_not_approved" | "review_loop_ready" | "review_loop_blocked" | "review_loop_stopped";
             /** Format: date-time */
             occurred_at: string;
             step_id: string;
@@ -6590,12 +7377,100 @@ export interface components {
             /** @enum {string} */
             activity_state: "running" | "waiting" | "blocked" | "ready";
             /** @enum {string} */
-            decision_kind: "none" | "brief" | "recovery" | "outcome" | "answer" | "commands";
+            decision_kind: "none" | "brief" | "recovery" | "outcome" | "answer" | "commands" | "gate";
+            gates?: {
+                run_id: string;
+                decision_id: string;
+                repository: string;
+                question: string;
+            }[];
             run_id: string | null;
             inspect_outcome: boolean;
             activity_detail: string;
             /** Format: date-time */
             activity_at: string | null;
+        };
+        FeatureOverview: components["schemas"]["Feature"] & {
+            delivery_status: string | null;
+            next_step: components["schemas"]["NextStep"];
+            progress: string;
+            repositories: components["schemas"]["FeatureRepository"][];
+            run_id: string | null;
+        };
+        FeaturePlanRun: {
+            feature_id: string;
+            id: string;
+            repository_id: string;
+        };
+        FeaturePullRequest: {
+            /** @description Commit the change was built on. */
+            base_sha: string;
+            /** @description Head branch. */
+            branch: string;
+            /** @description Whether it opens as a draft. */
+            draft: boolean;
+            /** @description Head commit of the planned change. */
+            head_sha: string | null;
+            id: string;
+            /** @description The pull request's number, once it's open. */
+            number: number | null;
+            /** @description The step whose change it publishes. */
+            proposal_step_id: string;
+            repository: {
+                id: string;
+                github_full_name: string | null;
+            };
+            /**
+             * @description Where the pull request stands on GitHub.
+             * @enum {string}
+             */
+            state: "planned" | "open" | "merged" | "closed";
+            updated_at: components["schemas"]["DateTime"];
+            /**
+             * Format: uri
+             * @description The pull request on GitHub.
+             */
+            url: string | null;
+        };
+        FeaturePullRequestDetail: {
+            /** @description Commit the change was built on. */
+            base_sha: string;
+            /** @description Head branch. */
+            branch: string;
+            /** @description Whether it opens as a draft. */
+            draft: boolean;
+            /** @description Head commit of the planned change. */
+            head_sha: string | null;
+            id: string;
+            /** @description Whether the change can merge, what blocks it and what is missing. */
+            merge_readiness: {
+                /**
+                 * @description ready_for_decision still requires reviewing the brief and current pull request.
+                 * @enum {string}
+                 */
+                status: "blocked" | "needs_review" | "ready_for_decision" | "merged";
+                blockers: string[];
+                gaps: string[];
+            };
+            /** @description The pull request's number, once it's open. */
+            number: number | null;
+            /** @description The step whose change it publishes. */
+            proposal_step_id: string;
+            repository: {
+                id: string;
+                github_full_name: string | null;
+            };
+            /**
+             * @description Where the pull request stands on GitHub.
+             * @enum {string}
+             */
+            state: "planned" | "open" | "merged" | "closed";
+            updated_at: components["schemas"]["DateTime"];
+            /**
+             * Format: uri
+             * @description The pull request on GitHub.
+             */
+            url: string | null;
         };
         FeatureQuestionInputs: {
             /** @description The person's question. */
@@ -6610,6 +7485,26 @@ export interface components {
             provider?: string;
             request_key?: components["schemas"]["RequestKey"];
         };
+        /** @description One repository a feature changes. */
+        FeatureRepository: {
+            repository_id?: string;
+            /** @description Repository name. */
+            repository?: string;
+            /** @description Repository IDs this repository builds on. */
+            depends_on?: string[];
+            /** @description Its build of the current brief. */
+            run_id?: string;
+            /** @description Current repository outcome, including missing work or evidence. */
+            state: string;
+            status?: components["schemas"]["RunStatus"];
+            /** @enum {string|null} */
+            outcome?: "verified" | "not_verified" | "shipped" | "merged" | "kept" | "no_change" | "rejected" | "cancelled" | null;
+            rollout?: string | null;
+            release_check?: string | null;
+            production_check?: string | null;
+            dropped_at?: components["schemas"]["NullableDateTime"];
+            drop_reason?: string | null;
+        };
         FeatureRevision: {
             actor_id: string;
             brief: components["schemas"]["FeatureBrief"];
@@ -6621,6 +7516,41 @@ export interface components {
             sources: components["schemas"]["BriefSources"] | null;
             version: number;
         };
+        /** @description The private working spec of the original feature. */
+        FeatureSpec: {
+            feature_id: string;
+            markdown: string;
+            /** @enum {string} */
+            source: "brief" | "spec";
+            version: number;
+        };
+        /** @description A feature title, state and location. */
+        FeatureSummary: {
+            brief: {
+                title: string;
+                /** @enum {string} */
+                status: "queued" | "needs_decision" | "deferred" | "rejected" | "completed";
+            };
+            /** @description Current delivery across repositories, separate from brief status. */
+            delivery_status?: string | null;
+            id: string;
+            inbox?: components["schemas"]["FeatureInbox"];
+            /** Format: date-time */
+            landed_at: string | null;
+            /** @description You requested the original feature, this change or a current build, or steer a build. */
+            mine: boolean;
+            number: number | null;
+            team_id: string | null;
+            /** @description ID shared by related changes. */
+            thread_id: string;
+            /** @description Title of the original brief when visible. */
+            thread_title: string;
+            /** Format: date-time */
+            updated_at: string;
+            version: number;
+            web_path: string;
+            workspace_id: string;
+        };
         /** @description Brief fields. Whitespace is trimmed before limits are checked. */
         FeatureWriteFields: {
             /** @description 1–160 characters after trimming. */
@@ -6631,6 +7561,8 @@ export interface components {
             acceptance_criteria?: string;
             /** @description At most 8,000 characters after trimming. */
             open_questions?: string;
+            /** @description What a feature's repositories agree on, such as a field's name, type and endpoint. At most 8,000 characters after trimming. */
+            interface?: string;
             /** @description At most 8,000 characters after trimming. */
             evidence?: string;
             /** @description One command of at most 1,000 bytes that checks production after the change ships. */
@@ -6650,6 +7582,81 @@ export interface components {
             expected_version: number;
             step_id: string | null;
             proposal_revision: string | null;
+        };
+        GardeningFinding: {
+            being_handled: boolean;
+            evidence: string[];
+            finding_id: string;
+            /** Format: date-time */
+            last_seen_at: string;
+            result_id: string;
+            run_id: string | null;
+            summary: string | null;
+            triage_status: string;
+            version: number;
+        };
+        GardeningGrant: {
+            active: boolean;
+            active_mode: string | null;
+            after_merge: boolean;
+            definition_digest: string;
+            /** Format: date-time */
+            enabled_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            id: string;
+            /** Format: date-time */
+            limited_until: string | null;
+            /** Format: date-time */
+            next_run_at: string | null;
+            /** Format: date-time */
+            paused_at: string | null;
+            preparation: string;
+            reason: string | null;
+            requested_mode: string;
+            /** Format: date-time */
+            revoked_at: string | null;
+            runner_id: string;
+            schedule: string | null;
+            timezone: string;
+            weekly_remaining: number;
+        };
+        GardeningHistory: {
+            /** Format: date-time */
+            created_at: string;
+            finding_id: string | null;
+            id: string;
+            origin: string;
+            result_id: string | null;
+            revision: string | null;
+            status: string;
+            triage_status: string | null;
+            version: number | null;
+        };
+        GardeningPass: {
+            after_merge: boolean | null;
+            /** Format: date-time */
+            created_at: string;
+            definition_digest: string | null;
+            evidence: string[];
+            finding_id: string | null;
+            gaps: string[];
+            id: string;
+            method_digest: string | null;
+            origin: string;
+            reason: string | null;
+            requested_mode: string | null;
+            reviewed_pull_requests: number[];
+            revision: string | null;
+            run_id: string | null;
+            runner_id: string | null;
+            schedule: string | null;
+            skills: string[];
+            status: string;
+            /** @description Step with the completed report */
+            step_id: string | null;
+            summary: string | null;
+            timezone: string | null;
         };
         GithubSignoffLog: {
             position: number;
@@ -6730,11 +7737,21 @@ export interface components {
             request_inputs: components["schemas"]["HumanReviewDraft"] | null;
             roles: components["schemas"]["WorkflowRole"][];
         };
+        Identity: {
+            id: string;
+            /** @description The username, or the team as workspace/slug. */
+            name: string | null;
+            /** @enum {string} */
+            type: "user" | "team";
+        };
         /** @description The build plan to submit. */
         ImplementationInputs: {
             expected_version: number;
             approved_revision?: components["schemas"]["ApprovedRevision"];
-            repository_id: string;
+            /** @description The screenshot reviewed with the approved revision. */
+            approved_brief_image_id?: string;
+            /** @description Repository to build; optional when the feature has one remaining repository. */
+            repository_id?: string;
             /** @description Computer that builds. Picks the computer, not a commit. */
             runner_source_id: string;
             runner_kind?: components["schemas"]["RunnerKindRequirement"];
@@ -6804,7 +7821,7 @@ export interface components {
             version: 1;
             scope: {
                 owner_id: string;
-                project_id: string;
+                project_id?: string;
                 repository_id: string;
                 binding_id: string;
                 step_id?: string;
@@ -6824,55 +7841,6 @@ export interface components {
             github_repository_id: number | null;
             id: string;
         };
-        MaintenanceFinding: {
-            /** Format: date-time */
-            created_at: string;
-            evidence: string[];
-            /** @description The feature created from this finding. */
-            feature_id: string | null;
-            id: string;
-            /** Format: date-time */
-            last_seen_at: string;
-            repository_id: string;
-            /** @description The investigation that saw it last. */
-            run_id: string;
-            /** @enum {string} */
-            status: "retained" | "deferred" | "dismissed";
-            summary: string;
-        };
-        MaintenanceOccurrence: {
-            finished_at: components["schemas"]["NullableDateTime"];
-            /** Format: date-time */
-            first_scheduled_at: string;
-            id: string;
-            queued_at: components["schemas"]["NullableDateTime"];
-            /** @enum {string|null} */
-            reason: "runner_unavailable" | "earlier_run_pending" | "autopilot_unavailable" | "unchanged_inputs" | "intake_failed" | null;
-            recovered_at: components["schemas"]["NullableDateTime"];
-            run_id: string | null;
-            /** Format: date-time */
-            scheduled_at: string;
-            started_at: components["schemas"]["NullableDateTime"];
-            /** @enum {string} */
-            status: "launched" | "skipped";
-        };
-        MaintenanceSchedule: {
-            autopilot: components["schemas"]["Autopilot"] | null;
-            /** @enum {string} */
-            catch_up: "latest_only" | "skip";
-            id: string;
-            /** Format: date-time */
-            next_run_at: string;
-            paused: boolean;
-            paused_at: components["schemas"]["NullableDateTime"];
-            recent_occurrences: components["schemas"]["MaintenanceOccurrence"][];
-            repository_id: string;
-            /** @description Send it as expected_revision to change or delete the schedule. */
-            revision: number;
-            runner_binding_id: string;
-            /** @enum {string|null} */
-            waiting_reason: "runner_unavailable" | "earlier_run_pending" | "autopilot_unavailable" | null;
-        };
         McpConnection: {
             /** @description The name Honkzero shows, such as Grok Bot once verified. */
             client_name: string;
@@ -6885,16 +7853,50 @@ export interface components {
             /** @description Scopes granted when this client signed in. */
             scopes: ("read" | "write" | "build" | "review" | "decide" | "publish" | "admin" | "staff")[];
         };
-        NativeCoveragePolicy: {
-            /** @description The declared native check name. */
-            check_name?: string;
-            /** @description The declared native check command. */
-            command?: string;
-            verifier_revision: components["schemas"]["SourceRevision"];
-            contract_sha256: components["schemas"]["Sha256"];
-            profiles: components["schemas"]["NativeCoverageProfile"][];
+        /** @description Recorded evidence for one build. Inspection never approves a merge. */
+        MergeReadiness: {
+            blockers?: string[];
+            brief?: {
+                goal: string;
+                acceptance_criteria: string;
+                open_questions: string;
+            } | null;
+            build_checks?: components["schemas"]["BuildVerification"] | null;
+            changed_files?: number | null;
+            decision_id?: string | null;
+            delivery_parts: components["schemas"]["DeliveryPart"][];
+            destination?: {
+                repository: string | null;
+                status: string;
+                number: number | null;
+                base_branch: string | null;
+                base_sha: string | null;
+                head_sha: string | null;
+                published_head: string | null;
+                merged_sha: string | null;
+                observed_at: components["schemas"]["NullableDateTime"];
+            } | null;
+            diff_available?: boolean | null;
+            feature_id: string;
+            gaps?: string[];
+            merge_check_status?: string | null;
+            merge_checks?: components["schemas"]["BuildVerification"] | null;
+            /** @description Total independent findings before truncation. */
+            open_findings?: number | null;
+            proposal_revision?: string | null;
+            report_excerpt?: string | null;
+            repository_id?: string;
+            reused_build_checks?: boolean | null;
+            review_status?: string | null;
+            run_id?: string;
+            /**
+             * @description ready_for_decision still requires reviewing the brief and current pull request.
+             * @enum {string}
+             */
+            status: "choose_run" | "no_build" | "blocked" | "needs_review" | "ready_for_decision" | "merged";
+            step_id?: string | null;
+            version: number;
         };
-        NativeCoverageProfile: string;
         /** @description What the work waits for and how to move it on. */
         NextStep: {
             /**
@@ -6911,10 +7913,12 @@ export interface components {
             actor: "requester" | "team_admin" | "runner" | null;
             /** @description The step the action is about. */
             step_id: string | null;
+            /** @description Step retry inputs for retry_run_step. */
+            retry?: components["schemas"]["RunStepActionInputs"];
+            /** @description Whether the offered step retry runs the deployment. */
+            deploys?: boolean;
             /** @description For a retry action, whether to start the run over. */
             from_start?: boolean;
-            /** @description For a retry action, whether the retry continues from the step's last checkpoint. */
-            from_checkpoint?: boolean;
             /** @description The current step ID to include when restarting from the start. */
             expected_step_id?: string;
             /** @description For approve_commands, the honkzero.yml change to approve. */
@@ -6932,13 +7936,20 @@ export interface components {
             blockers: string[];
             /** @description Known blockers, each with the command or tool that clears it. */
             blocked_by: components["schemas"]["NextStepBlocker"][];
-            /** @description The honkzero command for the action, or null when nobody can act. */
+            /** @description The honk command for the action, or null when nobody can act. */
             cli: string | null;
-            /** @description The MCP tool that takes the action, or null when no tool does. */
+            /** @description Immediate tool, or null when no call is available. */
             mcp_tool: string | null;
+            mcp_inputs?: components["schemas"]["NextStepInputs"];
+            /** @description Later operation after preparation or a person’s choice. */
+            later_tool?: string;
+            /** @description Missing grants for the requested action. */
+            missing_scopes?: string[];
+            /** @description What needs a person or a change of access. */
+            handoff?: string;
             /** @description For a pending run decision, the browser link option for the person. */
             approval_link?: components["schemas"]["NextStepApprovalLink"];
-            /** @description For allow_round_or_stop and revise_or_keep, the outcomes this credential can choose now. */
+            /** @description For allow_round_or_stop, revise_or_keep and ship, the outcomes this credential can choose now. */
             choices?: components["schemas"]["NextStepChoice"][];
             /** @description The recommended outcome, only when the run's review, checks and rounds make it clear. */
             recommendation?: components["schemas"]["NextStepRecommendation"];
@@ -6992,6 +8003,22 @@ export interface components {
             /** @description What the outcome does. */
             note: string;
         };
+        NextStepInputs: {
+            feature_id?: string;
+            repository_id?: string;
+            /** @enum {string} */
+            action?: "review" | "publication" | "outcome";
+            run_id?: string;
+            step_id?: string;
+            command_change_id?: string;
+            retry?: {
+                step_id?: string;
+                from_start?: boolean;
+                expected_step_id?: string;
+                /** @enum {string} */
+                expected_status?: "failed" | "stopped";
+            };
+        };
         /** @description The recommended outcome. */
         NextStepRecommendation: {
             /** @description Recommended outcome. */
@@ -7026,6 +8053,34 @@ export interface components {
             freezes_at: components["schemas"]["DateTime"];
             deletes_at: components["schemas"]["DateTime"];
         };
+        PendingDecision: {
+            /** @enum {string} */
+            kind: "brief" | "after_rounds" | "human_review" | "keep" | "publish" | "merge" | "deploy" | "ship" | "verify" | "task";
+            /**
+             * @description Who can act through this connection.
+             * @enum {string}
+             */
+            state: "decide" | "handoff" | "waiting";
+            actor: string;
+            question: string;
+            summary?: string;
+            choices: components["schemas"]["NextStepChoice"][];
+            /** @description Note requirement by outcome. */
+            note_rules?: {
+                [key: string]: "required" | "optional" | "omit";
+            };
+            /** @description Choices offered through this connection, subject to a fresh read. */
+            allowed_outcomes: string[];
+            recommendation?: components["schemas"]["NextStepRecommendation"];
+            /** @enum {string} */
+            next_read: "get_run" | "get_feature";
+            version?: number;
+            run_id?: string;
+            repository_id?: string;
+            decision_id?: string;
+            proposal_revision?: string;
+            approval_url?: string;
+        };
         PendingInvitation: {
             id: string;
             workspace_name: string;
@@ -7059,7 +8114,8 @@ export interface components {
             paths: string[];
             /** @description The persona's owner, a username or team slug. */
             persona: string;
-            project_id: string;
+            /** @description The repository it's about. */
+            repository_id: string;
             source: components["schemas"]["PersonaMemorySource"];
             /** @enum {string} */
             status: "active" | "retired" | "superseded";
@@ -7101,8 +8157,10 @@ export interface components {
             /** @description The finding, build step or decision; null once it's gone. */
             id: string | null;
             run_id: string | null;
-            /** @description The run's project. */
-            project_id: string | null;
+            /** @description The run's workspace. */
+            workspace_id: string | null;
+            /** @description The run's team; null in a personal workspace. */
+            team_id: string | null;
         };
         PersonaShare: {
             workspace_id: string;
@@ -7203,6 +8261,7 @@ export interface components {
             /** @description Whether the brief is a draft nobody approved. */
             unapproved_draft?: boolean;
             request_inputs: components["schemas"]["ImplementationPlan"];
+            start_inputs?: components["schemas"]["PreparedStartInputs"];
             preview: {
                 feature: components["schemas"]["Feature"];
                 plan: components["schemas"]["ImplementationPlan"];
@@ -7216,6 +8275,11 @@ export interface components {
                 title: string | null;
                 body: string | null;
             }[];
+        };
+        /** @description Complete start_run arguments for this attempt. Save before sending and reuse unchanged only for this request. */
+        PreparedStartInputs: {
+            workspace: string;
+            run: components["schemas"]["StartRunInputs"] & unknown;
         };
         ProductFeedbackPreferences: {
             /** @description Whether agents may report product friction automatically. */
@@ -7231,50 +8295,14 @@ export interface components {
             created_at: string;
             id: string;
         };
-        Project: {
-            actor_id: string;
-            /** @description The person's current feature in this project, shared by the CLI and MCP; null when none or unreadable. */
-            current_feature_id: string | null;
-            /** @description The agent used when a request names none. null means Codex. */
-            default_agent: components["schemas"]["ProjectDefaultAgent"] | null;
-            display_name: string;
-            id: string;
-            launchable: boolean;
-            name: string;
-            /** @description Relative browser path to project onboarding. */
-            onboarding_path: string;
-            outcomeable: boolean;
-            personal: boolean;
-            publishable: boolean;
-            qualified_name: string;
-            repositories: components["schemas"]["Repository"][];
-            reviewable: boolean;
-            stoppable: boolean;
-            /** @description The owner-qualified workspace reference. */
-            workspace: string;
-            /** @description Project team ID, or personal workspace ID. */
-            workspace_id: string;
-            writable: boolean;
-        };
         ProjectApprover: {
             /**
-             * @description Whose pull requests you approve: everyone in the project, listed teammates or none.
+             * @description Whose pull requests you approve: everyone in the team, listed teammates or none.
              * @enum {string}
              */
-            approves_for: "project" | "listed" | "none";
+            approves_for: "team" | "listed" | "none";
             /** @description Usernames of the teammates you approve for. */
             teammates: string[];
-        };
-        ProjectContext: {
-            intent: components["schemas"]["ProjectIntent"] | null;
-            /** @description Known limitations of the stored evidence. */
-            limitations: string[];
-            next_before: string | null;
-            /** Format: date-time */
-            observed_at: string;
-            project_id: string;
-            repositories: components["schemas"]["ContextRepository"][];
-            repositories_complete: boolean;
         };
         /** @enum {string} */
         ProjectDefaultAgent: "claude" | "codex" | "cursor" | "antigravity";
@@ -7312,9 +8340,9 @@ export interface components {
             deploy: components["schemas"]["ProjectEventDeploy"] | null;
             id: string;
             /** @enum {string} */
-            kind: "workflow_loosened" | "workflow_inheritance_restored" | "autopilot_created" | "autopilot_widened" | "review_rounds_decided" | "cloud_runner_context_enabled" | "context_reinspection_started" | "cloud_session_settled" | "repository_context_accepted" | "runner_trust_policy_created" | "runner_trust_policy_revoked" | "cloud_session_exchanged" | "cloud_session_approved" | "deploy_changed" | "commands_changed" | "commands_approved" | "commands_revoked" | "commands_rollout" | "step_code_storage_changed" | "auto_merge_turned_off" | "team_approval_turned_off" | "ship_runner_added" | "ship_runner_removed" | "shipping_teams_changed" | "changelog_publishing_enabled" | "changelog_publishing_disabled" | "repository_removed" | "approver_widened" | "approver_narrowed" | "sibling_read_approved" | "sibling_read_revoked" | "feedback_reviewer_added" | "feedback_reviewer_removed" | "writing_skills_changed";
+            kind: "workflow_loosened" | "workflow_inheritance_restored" | "autopilot_created" | "autopilot_widened" | "review_rounds_decided" | "cloud_runner_context_enabled" | "context_reinspection_started" | "cloud_session_settled" | "repository_context_accepted" | "runner_trust_policy_created" | "runner_trust_policy_revoked" | "cloud_session_exchanged" | "cloud_session_approved" | "deploy_changed" | "commands_changed" | "commands_approved" | "commands_revoked" | "commands_rollout" | "step_code_storage_changed" | "auto_merge_turned_off" | "team_approval_turned_off" | "ship_runner_added" | "ship_runner_removed" | "shipping_teams_changed" | "changelog_publishing_enabled" | "changelog_publishing_disabled" | "repository_removed" | "approver_widened" | "approver_narrowed" | "sibling_read_approved" | "sibling_read_revoked" | "feedback_reviewer_added" | "feedback_reviewer_removed" | "issue_tracking_changed" | "writing_skills_changed";
             /** @description What this change loosened. Empty for events that tighten access or record no change. */
-            loosened: ("human_review_removed" | "ship_removed" | "verify_removed" | "agent_review_removed" | "agent_review_rounds_lowered" | "agent_review_roles_widened" | "human_review_roles_widened" | "keep_roles_widened" | "publish_roles_widened" | "merge_roles_widened" | "ship_roles_widened" | "verify_roles_widened" | "merge_added" | "ship_added" | "merge_passing_ci_dropped" | "merge_approval_dropped" | "remote_branch_deletion_enabled" | "publish_moved_before_review" | "auto_merge_turned_on" | "team_approval_turned_on" | "protected_paths_removed" | "pull_requests_loosened" | "granted" | "actions_added" | "max_runs_per_week_raised" | "expiry_extended" | "review_round_allowed" | "reviews_stopped" | "cloud_runner_project_context" | "cloud_session_settlement" | "repository_context_shared" | "runner_trust_policy" | "cloud_session_resume" | "changelog_publishing" | "team_approval_opt_in" | "sibling_read_approval" | "feedback_revisions" | "ship_hook_changed" | "ship_network_hosts_widened")[];
+            loosened: ("human_review_removed" | "ship_removed" | "verify_removed" | "agent_review_removed" | "agent_review_rounds_lowered" | "checks_removed" | "keep_removed" | "publish_removed" | "on_findings_loosened" | "after_rounds_loosened" | "agent_review_range_widened" | "floor_removed" | "agent_review_roles_widened" | "human_review_roles_widened" | "keep_roles_widened" | "publish_roles_widened" | "merge_roles_widened" | "ship_roles_widened" | "verify_roles_widened" | "merge_added" | "ship_added" | "merge_passing_ci_dropped" | "merge_approval_dropped" | "remote_branch_deletion_enabled" | "publish_moved_before_review" | "auto_merge_turned_on" | "team_approval_turned_on" | "protected_paths_removed" | "pull_requests_loosened" | "granted" | "actions_added" | "max_runs_per_week_raised" | "expiry_extended" | "review_round_allowed" | "reviews_stopped" | "cloud_runner_project_context" | "cloud_session_settlement" | "repository_context_shared" | "runner_trust_policy" | "cloud_session_resume" | "changelog_publishing" | "team_approval_opt_in" | "sibling_read_approval" | "feedback_revisions" | "ship_hook_changed" | "ship_network_hosts_widened")[];
             /** Format: date-time */
             occurred_at: string;
             /** @description On repository_removed: the removed repository. */
@@ -7344,7 +8372,7 @@ export interface components {
         };
         ProjectEventCommands: {
             repository_id: string;
-            kinds: ("setup" | "credentials" | "checks" | "preview" | "services" | "mcp" | "repos" | "deploy" | "verify" | "production_check")[];
+            kinds: ("setup" | "credentials" | "checks" | "preview" | "services" | "mcp" | "repos" | "deploy" | "preflight" | "shipped" | "verify" | "production_check")[];
             /**
              * @description On commands_changed: required when it waits for a project admin, automatic when approved as it ran. Null on commands_approved.
              * @enum {string|null}
@@ -7468,41 +8496,6 @@ export interface components {
             project_id: string;
             repositories_complete: boolean;
         };
-        ProjectSharing: {
-            invitation: components["schemas"]["WorkspaceInvitation"] | null;
-            /** @constant */
-            invitation_scope: "workspace";
-            membership?: components["schemas"]["WorkspaceMembership"];
-            project: components["schemas"]["AccountProject"];
-            /** @constant */
-            status?: "already_member";
-        };
-        ProjectSharingStatus: {
-            /** @constant */
-            invitation_scope: "workspace";
-            invitations: components["schemas"]["WorkspaceInvitation"][];
-            project: components["schemas"]["AccountProject"];
-            work_reconnect_required: boolean;
-        };
-        ProjectTransfer: {
-            /** @description The destination workspace's slug. */
-            destination_workspace: string;
-            destination_workspace_id: string;
-            expires_at: components["schemas"]["DateTime"];
-            id: string;
-            project_id: string;
-            project_name: string;
-            repositories: components["schemas"]["TransferRepository"][];
-            /** @description The GitHub login of the person who requested the transfer. */
-            requested_by: string;
-            source_workspace_id: string | null;
-            /** @enum {string} */
-            status: "pending" | "accepted" | "declined" | "cancelled" | "expired";
-        };
-        ProjectTransferConfirmation: {
-            /** @description Confirmation from the preview. */
-            confirmation: string;
-        };
         ProjectUsage: {
             /** @description Processing time across the project's steps; null when any step has none recorded. */
             orchestration_ms: number | null;
@@ -7606,6 +8599,8 @@ export interface components {
             blockers: components["schemas"]["ActionBlocker"][];
             current_target: boolean | null;
             feature_id: string;
+            /** @description GitHub login that must open the gardening pull request */
+            github_author: string | null;
             history: components["schemas"]["Publication"][];
             /** @description Open findings from the latest review. Publishing appends them to the pull request body. */
             open_findings: {
@@ -7682,6 +8677,14 @@ export interface components {
             blockers: components["schemas"]["ActionBlocker"][];
             feature_id: string;
         };
+        PullRequestAdoptionInputs: {
+            team?: components["schemas"]["WorkTeamChoice"];
+            /** @description Repository the pull request is in. */
+            repository_id: string;
+            /** @description Pull request number. */
+            number: number;
+            request_key?: components["schemas"]["RequestKey"];
+        };
         /** @description The original execution identity, when uploading while recovering a step. */
         RecoveryIdentity: {
             execution_key: string;
@@ -7701,12 +8704,6 @@ export interface components {
             subject: string;
             /** @description An ES256 JWT for the release coordination API. */
             token: string;
-        };
-        Repository: {
-            github_full_name?: string;
-            id: string;
-            identity: string;
-            name: string;
         };
         RepositoryCheck: {
             can_repair: boolean;
@@ -7744,6 +8741,44 @@ export interface components {
             state: "connected" | "name_changed" | "current_url_required" | "access_unavailable" | "verification_unavailable" | "identity_conflict";
             verified_github_full_name: string | null;
         };
+        RepositoryContext: {
+            intent: components["schemas"]["ProjectIntent"] | null;
+            /** Format: date-time */
+            observed_at: string;
+            repository: components["schemas"]["ContextRepository"];
+        };
+        RepositoryDeployment: {
+            /**
+             * Format: date-time
+             * @description When the release was independently confirmed.
+             */
+            confirmed_at: string | null;
+            /** @description Deployment ID. */
+            id: string;
+            /** @description Rollout note. */
+            note: string | null;
+            /** @description Merged pull request number. */
+            pull_request: number;
+            /**
+             * Format: date-time
+             * @description When someone reported the rollout.
+             */
+            reported_at: string | null;
+            /** @description Who reported the rollout. */
+            reported_by: string | null;
+            /** @description Who took over the deploy. */
+            reserved_by: string | null;
+            /** @description Requested merge commit. */
+            revision: string;
+            /** @description Observed live commit. */
+            served_revision: string | null;
+        };
+        RepositoryGardening: {
+            grants: components["schemas"]["GardeningGrant"][];
+            history: components["schemas"]["GardeningHistory"][];
+            passes: components["schemas"]["GardeningPass"][];
+            repository_id: string;
+        };
         /** @description Your own unique key for this write. Send the same key and body again after an uncertain response to get the original result. */
         RequestKey: string;
         RequestedBrowserApproval: {
@@ -7766,7 +8801,7 @@ export interface components {
              * @description The run decision outcome chosen on the page, or null.
              * @enum {string|null}
              */
-            outcome: "allow_round" | "stop" | "approve" | "request_changes" | "keep" | "revise" | "discard" | "publish" | "merge" | "shipped" | "verify" | null;
+            outcome: "allow_round" | "stop" | "approve" | "request_changes" | "keep" | "revise" | "discard" | "publish" | "merge" | "shipped" | "retry" | "verify" | null;
             /**
              * @description pending until someone acts on the link, then approved, declined or expired.
              * @enum {string}
@@ -7781,8 +8816,6 @@ export interface components {
             step_id?: string;
             /** @description Build again from the latest commit of the default branch. Supply without step_id. */
             from_start?: boolean;
-            /** @description Continue a build or revision that ran out of time from its last checkpoint. Supply with step_id. */
-            from_checkpoint?: boolean;
             /** @description Current step to match before a build restart. */
             expected_step_id?: string;
             /** @description Commands for this and later steps. When adding checks, include all existing commands and at least one new command. */
@@ -7810,16 +8843,6 @@ export interface components {
             /** @constant */
             workflow_version: 1;
         };
-        ReviewLoopInputs: components["schemas"]["ReviewTarget"];
-        ReviewLoopInspection: {
-            blockers: string[];
-            feature_id: string;
-            /** @description Agent that reviews when the request doesn't name one. */
-            provider: string;
-            ready: boolean;
-            request_inputs: components["schemas"]["ReviewTargetDraft"] | null;
-            review_loop: components["schemas"]["ReviewLoop"] | null;
-        };
         ReviewTarget: {
             expected_version: number;
             step_id: string;
@@ -7845,7 +8868,6 @@ export interface components {
             kind: components["schemas"]["RunKind"];
             /** @enum {string|null} */
             outcome: "verified" | "not_verified" | "shipped" | "merged" | "kept" | "no_change" | "rejected" | "cancelled" | null;
-            project_id: string;
             repository_id: string;
             requester_id: string | null;
             scheduled_for: components["schemas"]["NullableDateTime"];
@@ -7853,10 +8875,14 @@ export interface components {
             status: components["schemas"]["RunStatus"];
             /** @description The person steering the run. */
             steering_user_id: string | null;
+            /** @description Its team; null in a personal workspace. */
+            team_id: string | null;
             /** @enum {string} */
-            trigger: "request" | "schedule" | "finding" | "external";
+            trigger: "request" | "schedule" | "finding" | "external" | "adoption";
             /** @description The workflow revision number the run is pinned to. */
             workflow_revision: number;
+            /** @description Its workspace. */
+            workspace_id: string;
         };
         RunActivity: {
             id: string;
@@ -7865,6 +8891,27 @@ export interface components {
             occurred_at: string;
             step_id: string;
             summary: string;
+        };
+        RunAttempt: {
+            agent: string | null;
+            assigned_at: components["schemas"]["DateTime"];
+            /** @description Honkzero CLI the runner ran when it got the attempt. */
+            cli_version: string | null;
+            finished_at: components["schemas"]["NullableDateTime"];
+            id: string;
+            number: number;
+            /** @description What it was doing when it last reported. */
+            phase: string | null;
+            phase_entered_at: components["schemas"]["NullableDateTime"];
+            /**
+             * @description Why this attempt started.
+             * @enum {string}
+             */
+            reason: "initial" | "retry_requested" | "retry_automatic" | "machine_lost" | "resumed";
+            runner: components["schemas"]["RunStepRunner"];
+            started_at: components["schemas"]["NullableDateTime"];
+            /** @enum {string} */
+            status: "assigned" | "expired" | "running" | "stopping" | "lost" | "succeeded" | "failed" | "cancelled" | "superseded" | "delegated" | "unknown";
         };
         RunCheck: {
             command: string;
@@ -7905,11 +8952,12 @@ export interface components {
             /** @enum {string} */
             kind: "after_rounds" | "human_review" | "keep" | "publish" | "merge" | "deploy" | "ship" | "verify" | "task";
             /** @enum {string|null} */
-            outcome: "allow_round" | "stop" | "approve" | "request_changes" | "keep" | "revise" | "discard" | "publish" | "merge" | "shipped" | "verify" | null;
+            outcome: "allow_round" | "stop" | "approve" | "request_changes" | "keep" | "revise" | "discard" | "publish" | "merge" | "shipped" | "retry" | "verify" | null;
             /** @description The proposal the decision is pinned to. Send it back to pass the decision. */
             proposal_revision: string;
             /** @description On a task decision, the task the person approves, as plain text; null otherwise. */
             question: string | null;
+            review?: components["schemas"]["PendingDecision"];
             /** @description True when the run no longer builds on the decision's proposal. */
             stale: boolean;
             /**
@@ -7927,10 +8975,10 @@ export interface components {
         };
         RunDecisionInputs: {
             /**
-             * @description human_review: approve, request_changes or stop. keep: keep, revise or discard. merge: merge or stop. ship: shipped or stop. verify: verify or stop. after_rounds: allow_round or stop. deploy: approve or stop. publish: stop.
+             * @description human_review: approve, request_changes or stop. keep: keep, revise or discard. merge: merge or stop. ship: shipped, retry or stop. verify: verify or stop. after_rounds: allow_round or stop. deploy: approve or stop. publish: stop.
              * @enum {string}
              */
-            outcome: "approve" | "request_changes" | "stop" | "keep" | "revise" | "discard" | "merge" | "shipped" | "allow_round" | "verify";
+            outcome: "approve" | "request_changes" | "stop" | "keep" | "revise" | "discard" | "merge" | "shipped" | "retry" | "allow_round" | "verify";
             proposal_revision: components["schemas"]["Sha256"];
             deploy_digest?: components["schemas"]["Sha256"];
             /** @description Optional feedback after review rounds or when keeping. Required for request_changes, human review stop, revise, discard or shipped. */
@@ -7952,7 +9000,6 @@ export interface components {
             next_step?: components["schemas"]["NextStep"];
             /** @enum {string|null} */
             outcome: "verified" | "not_verified" | "shipped" | "merged" | "kept" | "no_change" | "rejected" | "cancelled" | null;
-            project_id: string;
             /** @description Revision of the run's current proposal, to send with feedback; null without one. */
             proposal_revision: components["schemas"]["Sha256"] | null;
             repository_id: string;
@@ -7975,10 +9022,14 @@ export interface components {
             steps: components["schemas"]["RunStep"][];
             /** @description False when the run has more steps than are shown. */
             steps_complete: boolean;
+            /** @description Its team; null in a personal workspace. */
+            team_id: string | null;
             /** @enum {string} */
-            trigger: "request" | "schedule" | "finding" | "external";
+            trigger: "request" | "schedule" | "finding" | "external" | "adoption";
             /** @description The workflow revision number the run is pinned to. */
             workflow_revision: number;
+            /** @description Its workspace. */
+            workspace_id: string;
         };
         RunDocsRequest: {
             /**
@@ -8015,8 +9066,6 @@ export interface components {
         };
         RunFinding: {
             body: string;
-            /** @description A probe finding's reproduction command. */
-            command: string | null;
             /** Format: date-time */
             created_at: string;
             dismissed_at: components["schemas"]["NullableDateTime"];
@@ -8027,8 +9076,6 @@ export interface components {
             key: string;
             line_end: number | null;
             line_start: number | null;
-            /** @description What the reproduction command printed. */
-            output: string | null;
             path: string | null;
             reference: string;
             resolved_by_id: string | null;
@@ -8069,7 +9116,7 @@ export interface components {
             command: string | null;
             id: string;
             /** @enum {string} */
-            kind: "started" | "succeeded" | "failed" | "stopped" | "superseded" | "runtime_ready" | "context_refreshed" | "agent_started" | "command_started" | "verification_started" | "verification_passed" | "verification_reused" | "verification_failed" | "mcp_servers_available" | "mcp_tool_called" | "stop_requested" | "needs_recovery" | "decided" | "keep_failed" | "recovered" | "reconciled" | "lease_lapsed" | "review_file_left_out" | "persona_facet_ignored" | "persona_usage_reported" | "persona_memory_ignored" | "workflow_requested" | "comments_revision_requested" | "moved_to_current_commit" | "waiting_for_agent" | "waiting_for_runner" | "waiting_for_runner_update" | "workflow_halted" | "protected_path_changed" | "computer_disconnected" | "checks_changed" | "write_paths_changed" | "taken_over" | "corrections_dropped" | "command_approval_required" | "commands_stopped" | "docs_requested" | "repository_requested" | "repository_read" | "network_report_unenforced" | "usage_limit_reached" | "usage_limit_retried" | "retry_requested" | "bundle_refused" | "step_moved" | "production_check_failed" | "task_expired" | "stopped_by" | "pull_request_opened" | "pull_request_merged" | "pull_request_closed" | "pull_request_reopened" | "merge_failed" | "merge_conflict" | "changed_outside" | "conflict_fix_stopped" | "hook_stopped" | "merge_check_failed" | "merge_check_not_run" | "merge_check_reused" | "unsigned_commit" | "temporary_branch_left" | "fallback_runner" | "deploy_approval_required" | "deploy_not_approved" | "review_loop_ready" | "review_loop_blocked" | "review_loop_stopped";
+            kind: "started" | "succeeded" | "failed" | "stopped" | "superseded" | "runtime_ready" | "context_refreshed" | "agent_started" | "command_started" | "verification_started" | "verification_passed" | "verification_reused" | "verification_failed" | "mcp_servers_available" | "mcp_tool_called" | "stop_requested" | "needs_recovery" | "decided" | "direction_posted" | "direction_not_posted" | "keep_failed" | "recovered" | "reconciled" | "lease_lapsed" | "review_file_left_out" | "persona_facet_ignored" | "persona_usage_reported" | "persona_memory_ignored" | "workflow_requested" | "comments_revision_requested" | "moved_to_current_commit" | "waiting_for_agent" | "waiting_for_runner" | "waiting_for_runner_update" | "workflow_halted" | "protected_path_changed" | "computer_disconnected" | "checks_changed" | "write_paths_changed" | "taken_over" | "corrections_dropped" | "command_approval_required" | "commands_stopped" | "docs_requested" | "repository_requested" | "repository_read" | "network_report_unenforced" | "usage_limit_reached" | "usage_limit_retried" | "retry_requested" | "bundle_refused" | "step_moved" | "production_check_failed" | "shipped_check_failed" | "shipped_check_passed" | "task_expired" | "stopped_by" | "pull_request_opened" | "pull_request_merged" | "pull_request_closed" | "pull_request_reopened" | "merge_failed" | "merge_conflict" | "changed_outside" | "conflict_fix_stopped" | "hook_stopped" | "merge_check_failed" | "merge_check_not_run" | "merge_check_reused" | "unsigned_commit" | "temporary_branch_left" | "fallback_runner" | "deploy_approval_required" | "deploy_not_approved" | "review_loop_ready" | "review_loop_blocked" | "review_loop_stopped";
             /** Format: date-time */
             occurred_at: string;
             step_id: string;
@@ -8203,6 +9250,8 @@ export interface components {
             id: string;
             kind: components["schemas"]["RunStepKind"];
             model: string | null;
+            /** @description Parent step that delegated this step. */
+            parent_step_id: string | null;
             /** @description Persona facets offered to this step, each owner:facet. Empty on steps without facets. */
             persona_facets: string[];
             /** @description Personas offered to this step, each a username or team. Empty on steps without personas. */
@@ -8242,6 +9291,8 @@ export interface components {
             agent: "claude" | "codex" | "cursor" | "antigravity" | null;
             /** @description Offered facets the agent applied, with pinned versions. Empty until the step completes or when none. */
             applied_persona_facets: components["schemas"]["RunStepPersonaFacet"][];
+            /** @description Every attempt at the step, oldest first. */
+            attempts: components["schemas"]["RunAttempt"][];
             checks: components["schemas"]["RunCheck"][];
             /** @description True when this attempt reruns checks on the previous attempt's work without an agent. */
             checks_only?: boolean;
@@ -8258,6 +9309,8 @@ export interface components {
             model: string | null;
             /** @description Active processing time for the step; null means unknown. */
             orchestration_ms: number | null;
+            /** @description Parent step that delegated this step. */
+            parent_step_id: string | null;
             /** @description Persona facets offered to this step, each owner:facet. Empty on steps without facets. */
             persona_facets: string[];
             /** @description Personas offered to this step, each a username or team. Empty on steps without personas. */
@@ -8296,6 +9349,7 @@ export interface components {
         RunStepDiff: {
             /** @description Base64-encoded diff bytes. */
             content: string;
+            file?: components["schemas"]["RunStepFilePatch"];
             next_page: string | null;
             offset: number;
             page: number;
@@ -8304,7 +9358,7 @@ export interface components {
             sha256: components["schemas"]["Sha256"] | null;
             source_revision: components["schemas"]["SourceRevision"] | null;
             /** @enum {string} */
-            status: "complete" | "truncated" | "unavailable" | "no_code_change";
+            status: "complete" | "truncated" | "unavailable" | "no_code_change" | "filtered";
             step_id: string;
             total_bytes: number | null;
         };
@@ -8337,11 +9391,21 @@ export interface components {
                 since: string;
             } | null;
         };
+        RunStepFilePatch: {
+            path: string;
+            /**
+             * @description Coverage of this file only. Omit path for raw bytes.
+             * @enum {string}
+             */
+            coverage: "complete" | "truncated" | "binary" | "unavailable";
+            /** @description Unified diff with original and new line offsets in @@ headers. */
+            patch: string | null;
+        };
         /**
          * @description A workflow step kind, or merge_check: the project's checks on main plus the change before a merge.
          * @enum {string}
          */
-        RunStepKind: "shape" | "explain" | "investigate" | "task" | "design" | "build" | "triage" | "checks" | "probe" | "agent_review" | "revise" | "human_review" | "keep" | "publish" | "merge" | "ship" | "verify" | "cleanup" | "merge_check" | "github_signoff" | "team_review" | "shape_review";
+        RunStepKind: "shape" | "explain" | "investigate" | "task" | "design" | "build" | "triage" | "checks" | "agent_review" | "revise" | "human_review" | "keep" | "publish" | "merge" | "ship" | "verify" | "cleanup" | "merge_check" | "github_signoff" | "team_review" | "shipped" | "preflight" | "shape_review" | "adopt";
         /** @description A persona facet an agent applied in a step, with the version pinned when the step started. */
         RunStepPersonaFacet: {
             /** @description The facet as owner:facet, such as gomez:rails. */
@@ -8364,8 +9428,7 @@ export interface components {
         RunStepRunner: {
             id: string;
             name: string;
-            /** @description Username of the runner's owner. */
-            owner: string;
+            owner: components["schemas"]["Identity"];
         };
         /** @enum {string} */
         RunStepStatus: "pending" | "claimed" | "running" | "succeeded" | "failed" | "stopped" | "superseded";
@@ -8409,8 +9472,10 @@ export interface components {
              */
             pull_requests: "on" | "ask" | "off";
             teammates: string[];
+            /** @description Teams it works for; empty for all your teams. */
+            teams: string[];
             /** @enum {string} */
-            work_for: "owner" | "project" | "listed";
+            work_for: "owner" | "teams" | "listed";
         };
         RunnerActiveWork: {
             steps: number;
@@ -8433,7 +9498,6 @@ export interface components {
             implementation_evidence?: Record<string, never> | null;
             /** @description A build's cleanup evidence. */
             implementation_cleanup?: Record<string, never> | null;
-            probe?: components["schemas"]["RunnerProbeResult"];
             /** @description Source-derived project context, with a completed result. */
             project_context?: unknown;
             applied_persona_facets?: string[] | null;
@@ -8446,23 +9510,22 @@ export interface components {
         RunnerAgentStepInputs: {
             owner_id: string;
             binding_id: string;
-            project_id: string;
             repository_id: string;
             repository_identity: string;
             source_revision: components["schemas"]["SourceRevision"];
             /** @description What the agent works on. */
             question: string;
             /** @enum {string} */
-            execution_kind: "investigation" | "implementation" | "code_review" | "design" | "drafting" | "brief_review" | "explanation" | "probe" | "task";
+            execution_kind: "investigation" | "implementation" | "code_review" | "design" | "drafting" | "brief_review" | "explanation" | "task";
             /** @enum {string} */
             provider: "claude" | "codex" | "cursor" | "antigravity";
             /** @description The approved checks to run. */
             verification_commands: string[];
             /** @description Feedback a revision addresses. */
             revision_feedback: string | null;
+            brief_image?: components["schemas"]["BriefImage"];
             /** @description The exact parent proposal a revision continues. */
             revision_parent?: Record<string, never>;
-            checkpoint?: components["schemas"]["RunnerStepCheckpointReference"];
             /**
              * @description Rerun checks on the parent proposal without the agent.
              * @constant
@@ -8480,7 +9543,6 @@ export interface components {
                 /** @enum {unknown} */
                 version: 1 | 2;
             };
-            probe?: components["schemas"]["RunnerProbeInputs"];
             max_runtime_seconds?: number;
             /** @description Source-derived project context. */
             project_context?: Record<string, never>;
@@ -8497,6 +9559,7 @@ export interface components {
              * @constant
              */
             sandbox?: "check";
+            feature_part?: components["schemas"]["RunnerFeaturePart"];
         };
         RunnerApprover: {
             id: string;
@@ -8509,11 +9572,154 @@ export interface components {
             /** @description Path of the stored image. */
             url: string;
         };
+        RunnerAssignment: {
+            agent: string | null;
+            assignment_expires_at: components["schemas"]["DateTime"];
+            /** @description The attempt to run. */
+            attempt_id: string;
+            inputs: components["schemas"]["RunnerAssignmentInputs"];
+            /** @description Token for this attempt only. */
+            job_token: string;
+            number: number;
+            /** @description Parent step that delegated this step. */
+            parent_step_id: string | null;
+            /** @enum {string} */
+            reason: "initial" | "retry_requested" | "retry_automatic" | "machine_lost" | "resumed";
+            step_id: string;
+            step_kind: string;
+        };
+        RunnerAssignmentChildResult: {
+            step_id: string;
+            /** @enum {string} */
+            kind: "investigate" | "build";
+            status: components["schemas"]["RunStepStatus"];
+            prompt: string;
+            report: string | null;
+            evidence: Record<string, never>;
+            failure_message: string | null;
+        };
+        RunnerAssignmentInputs: {
+            repository: {
+                id: string;
+                github_full_name: string | null;
+            };
+            /** @description Commit the step starts from. */
+            base_sha: string | null;
+            /** @description Hidden ref to push the step's code to. */
+            code_ref: string | null;
+            /** @description Verify: the brief's production check command. */
+            production_check?: string | null;
+            /** @description Merge check: the pull request head to check on main. */
+            head_sha?: string | null;
+            /** @description Pushed code a revise or conflict fix continues. */
+            parent: {
+                code_ref: string;
+                head_sha: string;
+            } | null;
+            /** @description Delegated prompt for a child step. */
+            prompt: string | null;
+            /** @description Handoff note from this step's latest delegated attempt. */
+            handoff: string | null;
+            /** @description Child steps and their outcomes for a resumed parent step. */
+            children: components["schemas"]["RunnerAssignmentChildResult"][];
+        };
+        RunnerAttemptCommandsGrant: Record<string, never>;
+        RunnerAttemptDelegatedChild: {
+            step_id: string;
+            parent_step_id: string;
+            /** @enum {string} */
+            kind: "investigate" | "build";
+            status: components["schemas"]["RunStepStatus"];
+            /** @enum {string|null} */
+            agent: "claude" | "codex" | "cursor" | "antigravity" | null;
+            prompt: string;
+        };
+        RunnerAttemptDelegation: {
+            /** @description Child steps created by this delegation. */
+            children: components["schemas"]["RunnerAttemptDelegatedChild"][];
+            /** @enum {string} */
+            status: "assigned" | "expired" | "running" | "stopping" | "lost" | "succeeded" | "failed" | "cancelled" | "superseded" | "delegated" | "unknown";
+            /** @enum {string} */
+            step_status: "pending" | "claimed" | "running" | "succeeded" | "failed" | "stopped" | "superseded";
+        };
+        RunnerAttemptDeployLeaseGrant: {
+            /** @description Deploy generation locked by this lease. */
+            deploy_generation: number;
+        };
+        RunnerAttemptFinish: {
+            /** @description Whether the runner's owner can no longer reach the repository. */
+            scope_lost: boolean;
+            /** @enum {string} */
+            status: "assigned" | "expired" | "running" | "stopping" | "lost" | "succeeded" | "failed" | "cancelled" | "superseded" | "delegated" | "unknown";
+            /** @enum {string} */
+            step_status: "pending" | "claimed" | "running" | "succeeded" | "failed" | "stopped" | "superseded";
+        };
+        RunnerAttemptGrant: {
+            expires_at: components["schemas"]["DateTime"];
+            grant: components["schemas"]["RunnerAttemptDeployLeaseGrant"] | components["schemas"]["RunnerAttemptCommandsGrant"] | components["schemas"]["RunnerAttemptReleaseTokenGrant"] | components["schemas"]["RunnerAttemptUploadGrant"] | components["schemas"]["RunnerAttemptPublicationGrant"] | components["schemas"]["RunnerAttemptMergeGrant"];
+            /** @enum {string} */
+            kind: "deploy_lease" | "commands" | "release_token" | "upload" | "publication" | "merge";
+        };
+        RunnerAttemptLease: {
+            /** @description Seconds until the attempt counts as lost. */
+            lease_expires_in: number | null;
+            /** @enum {string} */
+            status: "assigned" | "expired" | "running" | "stopping" | "lost" | "succeeded" | "failed" | "cancelled" | "superseded" | "delegated" | "unknown";
+        };
+        RunnerAttemptMergeGrant: {
+            /** @description Pull request head to merge; GitHub refuses the merge if the head moved. */
+            head_sha: string;
+        };
+        RunnerAttemptPublicationGrant: {
+            /** @description Head branch to push to. */
+            branch: string;
+            /** @description New title, when this publish changes it. */
+            title?: string;
+            /** @description New body, when this publish changes it. */
+            body?: string;
+            /** @description Open review findings and the Honkzero footer between markers; replaces the body's marked block or is appended. */
+            honkzero_section: string;
+            /** @description Whether the pull request opens as a draft. */
+            draft: boolean;
+            /** @description Commit the change was built on. */
+            base_sha: string;
+            /** @description Tree of the last published commit, when there is one. */
+            tree_sha: string | null;
+            /** @description The open pull request, when there is one. */
+            pull_request_number: number | null;
+            /** @description Hidden ref that holds the change. */
+            code_ref: string;
+            /** @description Commit at code_ref to publish. */
+            head_sha: string | null;
+        };
+        RunnerAttemptReleaseTokenGrant: {
+            /** @description An ES256 JWT for the release coordination API. */
+            token: string;
+        };
+        RunnerAttemptStart: {
+            attempt_id: string;
+            /** @description Seconds until the attempt counts as lost. */
+            lease_expires_in: number | null;
+            number: number;
+            /** @enum {string} */
+            status: "assigned" | "expired" | "running" | "stopping" | "lost" | "succeeded" | "failed" | "cancelled" | "superseded" | "delegated" | "unknown";
+        };
+        RunnerAttemptUploadGrant: {
+            /**
+             * Format: uri
+             * @description Where to PUT the file.
+             */
+            url: string;
+            /** @description Headers to send with the PUT. */
+            headers: {
+                [key: string]: string;
+            };
+            /** @description Names the upload when finishing. */
+            signed_id: string;
+        };
         RunnerBinding: {
             github_full_name?: string;
             id: string;
-            project: string;
-            project_id: string;
             repository_id: string;
             repository_identity: string | null;
             source_revision: string | null;
@@ -8588,7 +9794,7 @@ export interface components {
         };
         /** @description The honkzero.yml kinds a step needs and what a project admin approved. */
         RunnerCommandApproval: {
-            kinds: ("setup" | "credentials" | "checks" | "preview" | "services" | "mcp" | "repos" | "deploy" | "verify" | "production_check")[];
+            kinds: ("setup" | "credentials" | "checks" | "preview" | "services" | "mcp" | "repos" | "deploy" | "preflight" | "shipped" | "verify" | "production_check")[];
             /** @description Each kind's approved description, or null. */
             approved: {
                 [key: string]: components["schemas"]["CommandDescription"] | null;
@@ -8597,10 +9803,11 @@ export interface components {
             rollout_revision: string | null;
         };
         RunnerCommandsReport: {
-            /** @description Each needed kind's description. */
+            /** @description Each needed kind's description. For on.shipped, report the ordered commands in found.shipped.items. */
             found: {
                 [key: string]: components["schemas"]["CommandDescription"] | null;
             };
+            /** @description The trusted revision for the hook. */
             source_revision: components["schemas"]["SourceRevision"];
             /** @description The commit that last changed honkzero.yml. */
             change_commit?: components["schemas"]["SourceRevision"] | null;
@@ -8632,6 +9839,11 @@ export interface components {
         RunnerDirectionExchange: {
             delivery: components["schemas"]["RunnerDirectionDelivery"] | null;
         };
+        RunnerDirective: {
+            attempt_id: string;
+            /** @enum {string} */
+            action: "stop" | "discard" | "send_result";
+        };
         RunnerDocsRequest: {
             /**
              * Format: uri
@@ -8646,27 +9858,42 @@ export interface components {
             /** @enum {string} */
             status: "pending" | "approved" | "refused";
         };
+        /** @description The part of a feature a build or revision works on. */
+        RunnerFeaturePart: {
+            target_id: string;
+            /** @description owner/name */
+            repository: string;
+            /** @description What the parts agree on. */
+            interface: string;
+            parts: {
+                target_id: string;
+                /** @description owner/name */
+                repository: string;
+                /** @description target_id of each upstream part. */
+                depends_on: string[];
+            }[];
+            /** @description Upstream builds to read, fixed when the step is claimed. */
+            upstream: {
+                target_id: string;
+                /** @description owner/name */
+                repository: string;
+                /** @description Upstream step whose code to fetch. */
+                step_id: string;
+                /** @description The upstream step's hidden ref. */
+                code_ref: string;
+                base_revision: components["schemas"]["SourceRevision"];
+                head_revision: components["schemas"]["SourceRevision"];
+            }[];
+        };
         RunnerFeatures: {
             /** @description The run's recorded features. */
-            features: ("github_receipt_linux_amd64" | "github_receipt_linux_arm64" | "github_receipt_macos_amd64" | "github_receipt_macos_arm64" | "github_named_receipt" | "github_signoff" | "repos" | "mcp" | "deploy" | "phase_network" | "session_resume" | "command_approval" | "check_environment_approval" | "application_environment_approval" | "shared_network" | "agent_network" | "agent_network_strict" | "agent_network_report_proxied" | "agent_network_default_block" | "docs_fetch" | "setup_downloads" | "pr_head_reconciliation" | "human_commit_authorship" | "custom_commit_messages" | "pinned_integration_review" | "early_pull_requests" | "probe" | "production_check" | "draft_briefs" | "review_briefs" | "explain_questions" | "draft_repositories" | "approval_integrity" | "task_v1" | "network_approval" | "claude_steering" | "team_review" | "deploy_items")[];
+            features: ("gardening_v1" | "github_signoff" | "repos" | "mcp" | "deploy" | "phase_network" | "session_resume" | "command_approval" | "check_environment_approval" | "application_environment_approval" | "shared_network" | "agent_network" | "agent_network_strict" | "preflight" | "shipped" | "strict_config" | "docs_fetch" | "setup_downloads" | "pr_head_reconciliation" | "publication_github_author" | "human_commit_authorship" | "custom_commit_messages" | "pinned_integration_review" | "early_pull_requests" | "production_check" | "brief_image" | "draft_briefs" | "review_briefs" | "explain_questions" | "draft_repositories" | "task_v1" | "network_approval" | "claude_steering" | "team_review" | "deploy_items" | "deploy_retry" | "feature_parts" | "cloud_review_restore")[];
         };
         RunnerHandoff: {
             expires_at: components["schemas"]["DateTime"];
             idle: boolean;
             runner_id: string;
             uncertain: boolean;
-        };
-        /** @description The computer the runner last reported running on. */
-        RunnerHost: {
-            /** @description Host name. */
-            name: string;
-            /** @description Logical CPUs. */
-            cpus: number;
-            /** @description One-minute load average. */
-            load_average: number;
-            reported_at: components["schemas"]["DateTime"];
-            /** @description Whether a report in the last two minutes had more load than CPUs. */
-            saturated: boolean;
         };
         /** @description The computer this runner runs on and its load. */
         RunnerHostReport: {
@@ -8681,7 +9908,6 @@ export interface components {
         RunnerKeepInputs: {
             /** @description The proposal's build step. */
             step_id: string;
-            project_id: string;
             repository_id: string;
             repository_identity: string;
             execution_key: string;
@@ -8745,7 +9971,6 @@ export interface components {
             signoff?: {
                 digest: components["schemas"]["Sha256"];
                 github_repository_id: number;
-                coverage?: components["schemas"]["RunnerNativeCoverage"];
             };
         };
         /** @description A merge check's results. */
@@ -8754,31 +9979,6 @@ export interface components {
             status: "passed" | "failed" | "not_run";
             message: string;
             checks: Record<string, never>[];
-        };
-        RunnerNativeCoverage: {
-            /** @description The declared native check name. */
-            check_name?: string;
-            /** @description The declared native check command. */
-            command?: string;
-            /** @enum {string} */
-            target: "cli" | "honkzero" | "e2e";
-            profile: components["schemas"]["NativeCoverageProfile"];
-            sources: {
-                [key: string]: components["schemas"]["SourceRevision"];
-            };
-            repos: {
-                [key: string]: components["schemas"]["SourceRevision"];
-            };
-            source_repository_ids: {
-                [key: string]: number;
-            };
-            verifier_repository: string;
-            verifier_identity: string;
-            verifier_revision: components["schemas"]["SourceRevision"];
-            contract_sha256: components["schemas"]["Sha256"];
-            /** @enum {string} */
-            cli_mode: "source" | "release";
-            cli_revision: components["schemas"]["SourceRevision"] | null;
         };
         /** @description Hosts the step reached through the runner's proxy; a malformed list is dropped. */
         RunnerNetworkUsage: {
@@ -8792,7 +9992,6 @@ export interface components {
             expires_in: number;
             /** @constant */
             interval: 2;
-            project_id?: string;
             repository_identities?: string[];
             runner_id?: string;
             status?: components["schemas"]["RunnerPairingState"];
@@ -8814,42 +10013,32 @@ export interface components {
             /** @enum {string} */
             state: "paused" | "running";
         };
-        /** @description The probe to run against the proposal's review preview. */
-        RunnerProbeInputs: {
-            /** @constant */
-            version: 1;
-            proposal_step_id: string;
-            proposal_execution_key: string;
-            proposal_revision: components["schemas"]["Sha256"];
-            changed_paths: string[];
-            brief: string;
-            /** @description Open findings from the last probe. */
-            findings: {
-                id: string;
-                reference: string;
-                summary: string;
-                command: string;
-                /** @description A person dismissed it, so it doesn't stop the probe from being skipped. */
-                dismissed: boolean;
-            }[];
+        RunnerPoll: {
+            assignments: components["schemas"]["RunnerAssignment"][];
+            directives: components["schemas"]["RunnerDirective"][];
+            /** @description Seconds to wait before polling again. */
+            interval: number;
+            /** @description Lowest CLI version that gets assignments. */
+            min_version: string;
         };
-        /** @description What a probe found. */
-        RunnerProbeResult: {
-            /**
-             * @description skipped when the change touches none of the probe paths and every open finding is dismissed.
-             * @enum {string}
-             */
-            status: "ran" | "skipped";
-            findings: {
-                id: string;
-                reference: string;
-                summary: string;
-                evidence: string;
-                /** @description The command that reproduces it. */
-                command: string;
-                /** @description What the command printed. */
-                output: string;
-            }[];
+        /** @description A diagnostic on the trusted default branch after a failed deploy. */
+        RunnerPreflightInputs: {
+            commit: components["schemas"]["SourceRevision"];
+            repository_id: string;
+            repository_identity: string;
+            command_approval: components["schemas"]["RunnerCommandApproval"] & {
+                /** @constant */
+                kinds?: [
+                    "preflight"
+                ];
+            };
+        };
+        RunnerProblem: {
+            /** @enum {string} */
+            code: "draining" | "offline" | "cli_outdated" | "no_agent";
+            message: string;
+            /** @description The command that fixes it. */
+            next_step: string | null;
         };
         /** @description A publish, merge or cleanup step's publication. */
         RunnerPublicationInputs: {
@@ -8922,6 +10111,13 @@ export interface components {
             /** @description Exact commit message */
             commit_message?: string;
         };
+        /** @description What the runner reported on its last poll. */
+        RunnerReport: {
+            cli_version: string;
+            os: string;
+            arch: string;
+            free_slots: number;
+        };
         RunnerRepositoryConnection: {
             binding_id: string;
             /** @constant */
@@ -8978,7 +10174,6 @@ export interface components {
             id: string;
             last_seen_at: components["schemas"]["NullableDateTime"];
             next_step: components["schemas"]["RunnerRequestNextStep"];
-            project_id: string;
             repository_id: string;
             repository_name: string;
             /** @description Whether the person chose to resume the feature's build once the runner checks in. */
@@ -8995,6 +10190,10 @@ export interface components {
             status: "waiting_for_runner" | "approval_pending" | "expired" | "approved_without_repository" | "connecting" | "ready" | "ended" | "request_expired";
             /** @description One sentence for a person: what happened and what to do. */
             summary: string;
+            /** @description Its team; null in a personal workspace. */
+            team_id: string | null;
+            /** @description Its workspace. */
+            workspace_id: string;
         };
         /** @description UUID the companion chose. */
         RunnerRequestKey: string;
@@ -9050,7 +10249,6 @@ export interface components {
         RunnerReviewActionScope: {
             /** @description The proposal's build step. */
             step_id: string;
-            project_id: string;
             repository_id: string;
             repository_identity: string;
             execution_key: string;
@@ -9082,6 +10280,18 @@ export interface components {
             /** @enum {string} */
             session?: "started" | "reattached" | "refreshed";
         };
+        /** @description Who this runner works for. */
+        RunnerSharing: {
+            /**
+             * @description Sharing mode: private, teams or teammates.
+             * @enum {string}
+             */
+            mode: "private" | "teams" | "teammates";
+            /** @description Team IDs when mode is teams; omit for all your teams. */
+            teams?: string[];
+            /** @description Honkzero usernames when mode is teammates. */
+            teammates?: string[];
+        };
         /** @description A ship step's merge and deploy approval. */
         RunnerShipInputs: {
             /** @description The merge commit. */
@@ -9097,17 +10307,24 @@ export interface components {
             /** @description The deploy a project admin last approved. */
             approved_deploy: components["schemas"]["CommandDescription"] | null;
             rollout_revision: string | null;
+            /** @description Check that the merge is the current default branch before deploying. */
+            requires_current_default?: boolean;
         };
-        /** @description A ship hook's result. */
+        /** @description The result of ship, on.preflight or on.shipped. */
         RunnerShipResult: {
+            /**
+             * @description Ship found a diagnostic on the trusted base.
+             * @constant
+             */
+            preflight_configured?: true;
             duration_ms: number;
-            /** @description Null when the deploy didn't run. */
+            /** @description Null when the hook didn't run. */
             exit_status: number | null;
             output: string;
             started_at: components["schemas"]["DateTime"];
-            /** @description The deploy honkzero.yml describes. */
+            /** @description The hook described in honkzero.yml. */
             deploy?: components["schemas"]["CommandDescription"] | null;
-            /** @description One result per deploy command, in order; only for a deploy with items. */
+            /** @description One result per hook command, in order. */
             deploy_items?: {
                 name: string;
                 /** @description Null when the command didn't run or didn't finish. */
@@ -9118,8 +10335,25 @@ export interface components {
                 duration_ms: number | null;
             }[];
             change_commit?: components["schemas"]["SourceRevision"] | null;
-            /** @description The deploy at the rollout revision. */
+            /** @description The hook at the rollout revision. */
             rollout?: Record<string, never>;
+        };
+        /** @description An independent on.shipped step and its approved commands. */
+        RunnerShippedInputs: {
+            /** @description The merge commit. */
+            commit: string | null;
+            /** @description The base branch head just before the merge. */
+            base_commit: string | null;
+            /** @description The published head. */
+            head_commit: string | null;
+            repository_id: string;
+            repository_identity: string;
+            command_approval: components["schemas"]["RunnerCommandApproval"] & {
+                /** @constant */
+                kinds?: [
+                    "shipped"
+                ];
+            };
         };
         RunnerSignoffResult: {
             /** @enum {string} */
@@ -9127,43 +10361,6 @@ export interface components {
             message: string;
             checks: Record<string, never>[];
             cleanup_confirmed: boolean;
-            coverage?: {
-                repository: string;
-                commit: components["schemas"]["SourceRevision"];
-                sources: {
-                    [key: string]: components["schemas"]["SourceRevision"];
-                };
-                cli_sha256: components["schemas"]["Sha256"];
-                platform: {
-                    os: string;
-                    arch: string;
-                };
-                context: string;
-                /** @enum {string} */
-                profile: "macos" | "linux";
-                /** @enum {string} */
-                tier: "core" | "full";
-                /** @constant */
-                scope: "functional";
-                contract_sha256: components["schemas"]["Sha256"];
-                verifier_revision: components["schemas"]["SourceRevision"];
-                required: {
-                    [key: string]: string[];
-                };
-                excluded?: {
-                    [key: string]: string[];
-                };
-                release?: {
-                    version: string;
-                    archive_sha256: components["schemas"]["Sha256"];
-                };
-                artifacts: {
-                    [key: string]: {
-                        sha256: components["schemas"]["Sha256"];
-                        bytes: number;
-                    };
-                };
-            };
             logs?: components["schemas"]["GithubSignoffLog"][];
             source?: {
                 revision: components["schemas"]["SourceRevision"];
@@ -9189,7 +10386,6 @@ export interface components {
         RunnerSignupStatus: {
             /** @constant */
             interval?: 5;
-            project_id?: string;
             repository_identities?: string[];
             repository_mappings?: {
                 [key: string]: string;
@@ -9199,6 +10395,7 @@ export interface components {
             status: "approved" | "project_selection_required" | "personal_registration" | "denied";
             user_code?: string;
             verification_url?: string;
+            workspace_id?: string;
         };
         RunnerSnapshot: {
             repository_id: string;
@@ -9220,6 +10417,8 @@ export interface components {
             cancel_requested: boolean;
             /** @description Goes up each time the step moves to another computer. */
             claim_epoch: number;
+            /** @description The hidden ref to push a build, revision or conflict fix to. */
+            code_ref: string | null;
             /** @description Whether the step's code stays on this computer until the account is admitted. */
             code_stays_local: boolean;
             /** @description Null except for agent steps of this session. */
@@ -9230,7 +10429,7 @@ export interface components {
             /** @description An agent step's pinned runtime bundle. */
             instructions: components["schemas"]["InstructionBundle"] | null;
             /** @enum {string} */
-            kind: "build" | "revise" | "investigate" | "design" | "shape" | "shape_review" | "explain" | "task" | "agent_review" | "probe" | "publish" | "merge" | "cleanup" | "keep" | "ship" | "verify" | "merge_check" | "github_signoff" | "team_review";
+            kind: "build" | "revise" | "investigate" | "design" | "shape" | "shape_review" | "explain" | "task" | "agent_review" | "publish" | "merge" | "cleanup" | "keep" | "ship" | "shipped" | "verify" | "merge_check" | "github_signoff" | "team_review" | "preflight";
             /** @description The last acknowledged checkpoint. */
             last_sequence: number;
             /** @description Null for a step an earlier cloud session holds. */
@@ -9245,35 +10444,18 @@ export interface components {
             status: components["schemas"]["RunStepStatus"];
             /** @description Whether directions may reach the agent's running turn. */
             steering: boolean;
-            /** @description Whether to upload the step's code when it finishes. */
-            upload_code: boolean;
-        };
-        RunnerStepBundle: {
-            base_revision: components["schemas"]["SourceRevision"];
-            /** @description Strict Base64 of the bundle, when downloading. */
-            content_base64?: string;
-            head_revision: components["schemas"]["SourceRevision"];
-            sha256: components["schemas"]["Sha256"];
-            /** @description Size in bytes. */
-            size: number;
-            step_id: string;
-        };
-        /** @description The checkpoint a moved step continues from. */
-        RunnerStepCheckpointReference: {
-            /** @description The step that took the checkpoint. */
-            step_id: string;
-            base_revision: components["schemas"]["SourceRevision"];
-            head_revision: components["schemas"]["SourceRevision"];
-            /** @description Size in bytes. */
-            size: number;
-            sha256: components["schemas"]["Sha256"];
-            /** Format: date-time */
-            taken_at: string;
         };
         RunnerStepClaim: {
             max_concurrent_steps: number;
             /** @description The claimed step, or null when none is ready. */
             step: components["schemas"]["RunnerStep"] | null;
+        };
+        RunnerStepCodeRef: {
+            /** @description The step's hidden ref. */
+            code_ref: string;
+            head_revision: components["schemas"]["SourceRevision"];
+            pushed_at: components["schemas"]["DateTime"];
+            step_id: string;
         };
         RunnerStepExecution: {
             /** @description The execution key. */
@@ -9287,7 +10469,7 @@ export interface components {
             cleanup_confirmed: boolean;
         };
         /** @description What the step works from; the shape depends on the step kind. */
-        RunnerStepInputs: components["schemas"]["RunnerAgentStepInputs"] | components["schemas"]["RunnerKeepInputs"] | components["schemas"]["RunnerPublicationInputs"] | components["schemas"]["RunnerMergeCheckInputs"] | components["schemas"]["RunnerShipInputs"] | components["schemas"]["RunnerVerifyInputs"] | components["schemas"]["RunnerTeamReviewInputs"];
+        RunnerStepInputs: components["schemas"]["RunnerAgentStepInputs"] | components["schemas"]["RunnerKeepInputs"] | components["schemas"]["RunnerPublicationInputs"] | components["schemas"]["RunnerMergeCheckInputs"] | components["schemas"]["RunnerShipInputs"] | components["schemas"]["RunnerShippedInputs"] | components["schemas"]["RunnerPreflightInputs"] | components["schemas"]["RunnerVerifyInputs"] | components["schemas"]["RunnerTeamReviewInputs"];
         RunnerStepSummary: {
             /** @description Whether an earlier cloud session holds the step. */
             earlier_session: boolean;
@@ -9296,7 +10478,7 @@ export interface components {
             expires_at: components["schemas"]["NullableDateTime"];
             id: string;
             /** @enum {string} */
-            kind: "build" | "revise" | "investigate" | "design" | "shape" | "shape_review" | "explain" | "task" | "agent_review" | "probe" | "keep";
+            kind: "build" | "revise" | "investigate" | "design" | "shape" | "shape_review" | "explain" | "task" | "agent_review" | "keep";
         };
         /** @description The pull request a team review approves for the reviewer. */
         RunnerTeamReviewInputs: {
@@ -9364,7 +10546,7 @@ export interface components {
             /** @description The events a job must be started by, such as push or workflow_dispatch. */
             events: ("push" | "schedule" | "workflow_dispatch")[];
             id: string;
-            /** @description False when its creator can no longer run work here or its repository left the project or changed. */
+            /** @description False when its creator can no longer run work here or its repository left the team or changed. */
             in_use: boolean;
             /** @description The exact refs/heads/ or refs/tags/ refs a job must run on, such as refs/heads/main. */
             refs: string[];
@@ -9432,14 +10614,11 @@ export interface components {
             }[];
         };
         SetCurrentFeature: {
-            project: {
-                current_feature_id: string;
-            };
+            /** @description Feature number or public ID. */
+            feature_id: string;
         };
-        SetProjectDefaultAgent: {
-            project: {
-                default_agent: components["schemas"]["ProjectDefaultAgent"];
-            };
+        SetDefaultAgent: {
+            default_agent: components["schemas"]["ProjectDefaultAgent"];
         };
         SetWorkflow: {
             workflow: {
@@ -9447,7 +10626,7 @@ export interface components {
                 /** @description The effective revision's key. Required for shared projects. */
                 expected_revision_key?: string;
                 change_note: string;
-                /** @description Steps in order: build, checks, probe (optional), agent_review (one or more), revise, human_review (optional), keep, then optional merge, ship and cleanup, with publish right after checks (or the probe) or right after keep. */
+                /** @description For investigation send one investigate step with an agent. For feature send build, checks, agent_review (one or more), revise, human_review (optional), keep, then optional merge, ship and cleanup, with publish right after checks or right after keep. */
                 steps: components["schemas"]["WorkflowStepInput"][];
             };
         };
@@ -9570,7 +10749,10 @@ export interface components {
             feature_id: string;
             expected_version: number;
             approved_revision?: components["schemas"]["ApprovedRevision"];
-            repository_id: string;
+            /** @description The screenshot reviewed with the approved revision. */
+            approved_brief_image_id?: string;
+            /** @description Repository to build; optional when the feature has one remaining repository. */
+            repository_id?: string;
             /** @description The computer that builds, not a commit. */
             runner_source_id: string;
             runner_kind?: components["schemas"]["RunnerKindRequirement"];
@@ -9588,14 +10770,13 @@ export interface components {
             open_pull_request?: boolean | null;
             request_key?: components["schemas"]["RequestKey"];
         };
-        /** @description Suggested project public ID. */
-        SuggestedPairingProject: string;
         /** @description Suggested repository public ID. */
         SuggestedPairingRepository: string;
         TaskInputs: {
             /** @description What the agent does and reports. */
             question: string;
-            /** @description Repository to run in, for projects with several. */
+            team?: components["schemas"]["WorkTeamChoice"];
+            /** @description Repository to run in, for workspaces with several. */
             repository_id?: string;
             /** @description Computer that runs it, by ID or name. */
             runner_id?: string;
@@ -9607,19 +10788,80 @@ export interface components {
             yes?: boolean;
             request_key?: components["schemas"]["RequestKey"];
         };
-        TransferRepository: {
+        Team: {
             id: string;
-            name: string;
-            moves: boolean;
+            /** @description Whether you belong to this team. */
+            member: boolean;
+            /** @description workspace/team */
+            reference: string;
+            slug: string;
+            /** @enum {string} */
+            visibility: "restricted" | "workspace";
+            /** @description Workspace handle. */
+            workspace: string;
+        };
+        TeamContext: {
+            intent: components["schemas"]["ProjectIntent"] | null;
+            relationships: components["schemas"]["TeamRelationship"][];
+            /** @description References of the team repositories you can read. */
+            repositories: string[];
+        };
+        TeamDetail: {
+            default_agent: string | null;
+            id: string;
+            /** @description Whether you belong to this team. */
+            member: boolean;
+            /** @description workspace/team */
+            reference: string;
+            slug: string;
+            use_team_persona: boolean | null;
+            /** @enum {string} */
+            visibility: "restricted" | "workspace";
+            /** @description Workspace handle. */
+            workspace: string;
+        };
+        TeamRelationship: {
+            /** @enum {string} */
+            source: "dependency" | "team_intent";
+            /** @description Repository references. For a dependency, the first depends on the second. */
+            repositories: string[];
+            text: string;
+            context_id?: string;
+            intent_id?: string;
+        };
+        TeamTracking: {
+            /** @enum {string} */
+            mode: "off" | "per_repository" | "central";
+            repository_id: string | null;
+            share_private_progress: boolean;
+            team_id: string;
+            trackers: {
+                repository_id: string;
+                url: string | null;
+                /** @enum {string} */
+                status: "pending" | "current" | "failed";
+            }[];
         };
         UpdateFeature: {
             feature: components["schemas"]["FeatureWriteFields"] & {
                 expected_version: number;
                 request_key?: components["schemas"]["RequestKey"];
+                /** @description Refresh the evidence on this feature's original gardening finding. */
+                gardening_finding_id?: string;
+                /** @description Your current result to share with this feature. */
+                gardening_result_id?: string;
+                /** @description Current triage version. Send all three gardening fields with a request key. */
+                gardening_version?: number;
+                /** @description Every repository the feature changes, before its brief builds. Repositories left out are removed. */
+                repositories?: {
+                    repository_id: string;
+                    /** @description Repository IDs this repository builds on. */
+                    depends_on?: string[];
+                }[];
             };
         };
-        UpdateProjectInstructions: {
-            project_intent: {
+        UpdateInstructions: {
+            intent: {
                 /** @description Instruction text; empty to clear. */
                 body: string;
                 /** @description Current instructions revision ID; omit for the first revision. */
@@ -9636,18 +10878,24 @@ export interface components {
             /** @description Path on honkzero.com to review a pending invitation, or null. */
             review_path: string | null;
         };
+        /** @description Repository ID or name, when the workspace has several. */
+        WorkRepositoryChoice: string;
+        /** @description Team ID or name, when the workspace has several. */
+        WorkTeamChoice: string;
         Workflow: {
             change_note: string;
             creator_id: string | null;
             /** @description The credential or connection that saved the revision. */
             credential_id: string | null;
+            /** @description Team persona inherited by Gardening when no investigation persona or skill was selected. */
+            default_persona: string | null;
             editable: boolean;
             /** @description Key for the revision used after restoring inheritance. */
             fallback_revision_key: string | null;
             /** @enum {string} */
-            kind: "feature";
+            kind: "feature" | "investigation";
             /** @description Gates this revision loosened compared with the previous revision. */
-            loosened: ("human_review_removed" | "ship_removed" | "verify_removed" | "agent_review_removed" | "agent_review_rounds_lowered" | "agent_review_roles_widened" | "human_review_roles_widened" | "keep_roles_widened" | "publish_roles_widened" | "merge_roles_widened" | "ship_roles_widened" | "verify_roles_widened" | "merge_added" | "ship_added" | "merge_passing_ci_dropped" | "merge_approval_dropped" | "remote_branch_deletion_enabled" | "publish_moved_before_review" | "auto_merge_turned_on" | "team_approval_turned_on" | "protected_paths_removed" | "pull_requests_loosened" | "ship_hook_changed" | "ship_network_hosts_widened")[];
+            loosened: ("human_review_removed" | "ship_removed" | "verify_removed" | "agent_review_removed" | "agent_review_rounds_lowered" | "checks_removed" | "keep_removed" | "publish_removed" | "on_findings_loosened" | "after_rounds_loosened" | "agent_review_range_widened" | "floor_removed" | "agent_review_roles_widened" | "human_review_roles_widened" | "keep_roles_widened" | "publish_roles_widened" | "merge_roles_widened" | "ship_roles_widened" | "verify_roles_widened" | "merge_added" | "ship_added" | "merge_passing_ci_dropped" | "merge_approval_dropped" | "remote_branch_deletion_enabled" | "publish_moved_before_review" | "auto_merge_turned_on" | "team_approval_turned_on" | "protected_paths_removed" | "pull_requests_loosened" | "ship_hook_changed" | "ship_network_hosts_widened")[];
             max_review_rounds: number;
             revision: number;
             /** @description Key for the exact workflow revision. */
@@ -9667,14 +10915,16 @@ export interface components {
         /** @enum {string} */
         WorkflowAgent: "claude" | "codex" | "cursor" | "antigravity" | "project_default";
         WorkflowDefaultPreview: {
-            /** @description Confirmation for this workflow and its affected projects. */
+            /** @description Confirmation for this workflow and its affected teams. */
             confirmation: string;
-            projects: components["schemas"]["WorkflowDefaultProject"][];
+            /** @description Teams you can view that will use this change. */
+            teams: components["schemas"]["WorkflowDefaultTeam"][];
             workflow: components["schemas"]["Workflow"];
         };
-        WorkflowDefaultProject: {
+        WorkflowDefaultTeam: {
             id: string;
-            name: string;
+            /** @description Workspace handle and team slug. */
+            reference: string;
         };
         WorkflowPersonaFacetPin: {
             /** @description The facet, owner:facet. */
@@ -9691,11 +10941,15 @@ export interface components {
         WorkflowStep: {
             position: number;
             /** @enum {string} */
-            kind: "build" | "checks" | "probe" | "agent_review" | "revise" | "human_review" | "keep" | "publish" | "merge" | "ship" | "verify" | "cleanup";
+            kind: "investigate" | "build" | "checks" | "agent_review" | "revise" | "human_review" | "keep" | "publish" | "merge" | "ship" | "verify" | "cleanup";
             /** @enum {string} */
             executor: "runner" | "person";
             agent: components["schemas"]["WorkflowAgent"] | null;
             rounds: number | null;
+            /** @description Agent review: fewest rounds layers below and requesters may choose. */
+            rounds_min: number | null;
+            /** @description Agent review: most rounds layers below and requesters may choose. */
+            rounds_max: number | null;
             /** @description Build or revise step: agent time limit in minutes; null uses the computer's own limit. */
             timeout_minutes: number | null;
             /** @enum {string|null} */
@@ -9728,7 +10982,7 @@ export interface components {
             /** @description Workspace workflow: a floor every project must keep. */
             required: boolean;
             roles: components["schemas"]["WorkflowRole"][];
-            /** @description Personas an agent review, build or revise step offers, each a username or team. */
+            /** @description Personas an investigation, agent review, build or revise step offers, each a username or team. */
             personas: string[];
             /** @description Persona facets the step offers, each owner:facet, in order. */
             persona_facets: string[];
@@ -9737,9 +10991,13 @@ export interface components {
         /** @description A workflow step. agent_review and keep roles must include requester or team_member; fields a kind doesn't use must be null or empty. */
         WorkflowStepInput: {
             /** @enum {string} */
-            kind: "build" | "checks" | "probe" | "agent_review" | "revise" | "human_review" | "keep" | "publish" | "merge" | "ship" | "verify" | "cleanup";
+            kind: "investigate" | "build" | "checks" | "agent_review" | "revise" | "human_review" | "keep" | "publish" | "merge" | "ship" | "verify" | "cleanup";
             agent?: components["schemas"]["WorkflowAgent"] | null;
             rounds?: number | null;
+            /** @description Agent review: fewest rounds layers below and requesters may choose. */
+            rounds_min?: number | null;
+            /** @description Agent review: most rounds layers below and requesters may choose. */
+            rounds_max?: number | null;
             /** @description On a build or revise step, the agent's time limit in minutes. Omit to use the computer's own limit. */
             timeout_minutes?: number | null;
             roles?: components["schemas"]["WorkflowRole"][];
@@ -9764,7 +11022,7 @@ export interface components {
              * @enum {string|null}
              */
             pull_requests?: "on" | "ask" | "off" | null;
-            /** @description Personas to offer on an agent review, build or revise, as usernames or teams such as gomez. A revise without any uses the build's. */
+            /** @description Personas to offer on an investigation, agent review, build or revise, as usernames or teams such as gomez. A revise without any uses the build's. */
             personas?: string[] | null;
             /** @description Persona facets to offer, each owner:facet such as gomez:rails, or owner:facet@version to pin a version. A revise without any uses the build's. */
             persona_facets?: string[] | null;
@@ -9806,7 +11064,7 @@ export interface components {
             credential_id: string | null;
             id: string;
             /** @enum {string} */
-            kind: "member_added" | "member_removing" | "member_removed" | "role_changed" | "workspace_admin_joined" | "transfer_requested" | "transfer_accepted" | "workflow_inheritance_restored" | "project_deletion_requested" | "project_deleted" | "project_deletion_declined" | "workspace_deletion_requested" | "workspace_deleted" | "workspace_deletion_declined" | "writing_skills_changed";
+            kind: "member_added" | "member_removing" | "member_removed" | "role_changed" | "workspace_admin_joined" | "transfer_requested" | "transfer_accepted" | "repository_moved" | "workflow_inheritance_restored" | "project_deletion_requested" | "project_deleted" | "project_deletion_declined" | "workspace_deletion_requested" | "workspace_deleted" | "workspace_deletion_declined" | "writing_skills_changed" | "independent_deploy_review_enabled" | "independent_deploy_review_disabled";
             occurred_at: components["schemas"]["DateTime"];
             role: string | null;
             user_id: string;
@@ -9844,6 +11102,30 @@ export interface components {
             user_id: string;
             workspace_id: string;
         };
+        WorkspaceRepository: {
+            default_branch?: string | null;
+            github_full_name?: string | null;
+            id: string;
+            /** @description Whether you can read it on GitHub. Only its name is shown when false. */
+            readable: boolean;
+            /** @description workspace/slug */
+            reference: string;
+            slug: string;
+        };
+        WorkspaceRepositoryDetail: {
+            default_branch?: string | null;
+            github_full_name?: string | null;
+            id: string;
+            /** @description Whether you can read it on GitHub. Only its name is shown when false. */
+            readable: boolean;
+            /** @description workspace/slug */
+            reference: string;
+            /** @description Teams whose members may add ship runners; empty for the repository's managers only. */
+            shipping_teams: components["schemas"]["ShippingTeam"][];
+            slug: string;
+            /** @description References of the teams you can see that have it. */
+            teams: string[];
+        };
         WorkspaceTeam: {
             id: string;
             /** @description Whether you belong to this workspace. */
@@ -9869,7 +11151,7 @@ export interface components {
              * @description The level the choice comes from; null when none is chosen.
              * @enum {string|null}
              */
-            source: "project" | "team" | "workspace" | "account" | null;
+            source: "team" | "workspace" | "account" | null;
             /**
              * @description The text the skill writes.
              * @enum {string}
@@ -9977,6 +11259,57 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["ChangelogEntry"];
+            };
+        };
+        /** @description Up to 50 deletions and the next page cursor. */
+        DeletionPage: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["Deletion"][];
+                    next_before: components["schemas"]["NullableCursor"];
+                };
+            };
+        };
+        /** @description Gardening findings and the next page cursor. */
+        GardeningFindingPage: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["GardeningFinding"][];
+                    next_before: components["schemas"]["NullableCursor"];
+                };
+            };
+        };
+        /** @description The gardening pass. */
+        GardeningPassResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["GardeningPass"];
+            };
+        };
+        /** @description Recent gardening passes. */
+        RepositoryGardeningResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["RepositoryGardening"];
+            };
+        };
+        /** @description Repository-wide status of this gardening pass. */
+        GardeningHistoryResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["GardeningHistory"];
             };
         };
         /** @description The repository's GitHub link after the check. */
@@ -10108,8 +11441,8 @@ export interface components {
                 "application/json": components["schemas"]["ProductFeedbackPreferences"];
             };
         };
-        /** @description The project's GitHub repository. */
-        AddedProjectRepositoryResponse: {
+        /** @description The GitHub repository. */
+        AddedRepositoryResponse: {
             headers: {
                 [name: string]: unknown;
             };
@@ -10117,110 +11450,37 @@ export interface components {
                 "application/json": components["schemas"]["AccountRepository"];
             };
         };
-        /** @description The project, its workspace's invitations and whether to reconnect for work. */
-        ProjectSharingStatusResponse: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["ProjectSharingStatus"];
-            };
-        };
-        /** @description The project and the invitation, or the existing membership. */
-        ProjectSharingResponse: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["ProjectSharing"];
-            };
-        };
-        /** @description The transfer details and the exact inputs to confirm. */
-        ProjectTransferPreviewResponse: {
+        /** @description The repositories. */
+        RepositoryList: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
                 "application/json": {
-                    details: {
-                        /** @description Qualified name of the source project. */
-                        project: string;
-                        /** @description Qualified name of the destination. */
-                        destination: string;
-                        /** @description Public ID of the destination. */
-                        destination_workspace_id: string;
-                        repositories: components["schemas"]["TransferRepository"][];
-                        /** @description Reconnect guidance for the moved project. */
-                        reconnect: string;
-                    };
-                    request_inputs: components["schemas"]["ProjectTransferConfirmation"];
-                };
-            };
-        };
-        /** @description Up to 100 pending transfers and the next page cursor. */
-        ProjectTransferPage: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    data: components["schemas"]["ProjectTransfer"][];
+                    data: components["schemas"]["WorkspaceRepository"][];
                     next_before: components["schemas"]["NullableCursor"];
                 };
             };
         };
-        /** @description The transfer. */
-        ProjectTransferResponse: {
+        /** @description The repository. */
+        RepositoryResponse: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["ProjectTransfer"];
+                "application/json": components["schemas"]["WorkspaceRepositoryDetail"];
             };
         };
-        /** @description Up to 50 deletions and the next page cursor. */
-        DeletionPage: {
+        /** @description The repository context. */
+        RepositoryContextResponse: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": {
-                    data: components["schemas"]["Deletion"][];
-                    next_before: components["schemas"]["NullableCursor"];
-                };
+                "application/json": components["schemas"]["RepositoryContext"];
             };
         };
-        /** @description Up to 50 projects and the next page cursor. */
-        AccountProjectPage: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    data: components["schemas"]["AccountProject"][];
-                    next_before: components["schemas"]["NullableCursor"];
-                };
-            };
-        };
-        /** @description The project. */
-        AccountProjectResponse: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["AccountProject"];
-            };
-        };
-        /** @description The project and whether this connection needs reconnecting for work in it. */
-        AccountProjectReadResponse: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["AccountProjectRead"];
-            };
-        };
-        /** @description The project's checkouts. */
+        /** @description Your checkouts of the repository. */
         RepositoryCheckoutList: {
             headers: {
                 [name: string]: unknown;
@@ -10241,6 +11501,27 @@ export interface components {
                 "application/json": components["schemas"]["RepositoryCheckout"];
             };
         };
+        /** @description Manual deployments. */
+        ListRepositoryDeployments: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["RepositoryDeployment"][];
+                    next_before: components["schemas"]["NullableCursor"];
+                };
+            };
+        };
+        /** @description The manual deployment. */
+        RepositoryDeployment: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["RepositoryDeployment"];
+            };
+        };
         /** @description Needs a signed-in browser on honkzero.com. The code is browser_required. */
         BrowserRequired: {
             headers: {
@@ -10248,18 +11529,6 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description The teams you can access. */
-        WorkspaceTeamList: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    data: components["schemas"]["WorkspaceTeam"][];
-                    next_before: components["schemas"]["NullableCursor"];
-                };
             };
         };
         /** @description Up to 100 shared workspaces and the next page cursor. */
@@ -10364,6 +11633,66 @@ export interface components {
                 "application/json": components["schemas"]["SharedWorkspaceInvitationDetail"];
             };
         };
+        /** @description The repository's ship runners, oldest first. */
+        ListShipRunners: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["ShipRunner"][];
+                    next_before: components["schemas"]["NullableCursor"];
+                };
+            };
+        };
+        /** @description The ship runner. */
+        ShipRunner: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ShipRunner"];
+            };
+        };
+        /** @description The team’s GitHub issue tracking policy. */
+        TeamTrackingResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TeamTracking"];
+            };
+        };
+        /** @description The teams you can access. */
+        TeamList: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["Team"][];
+                    next_before: components["schemas"]["NullableCursor"];
+                };
+            };
+        };
+        /** @description The team. */
+        TeamResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TeamDetail"];
+            };
+        };
+        /** @description The team context. */
+        TeamContextResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TeamContext"];
+            };
+        };
         /** @description Your workspaces. */
         WorkspaceList: {
             headers: {
@@ -10394,7 +11723,7 @@ export interface components {
                 "application/json": components["schemas"]["WorkspaceWorkflow"];
             };
         };
-        /** @description The proposed workflow and visible inheriting projects. */
+        /** @description The proposed workflow and visible inheriting teams. */
         WorkflowDefaultPreviewResponse: {
             headers: {
                 [name: string]: unknown;
@@ -10461,6 +11790,15 @@ export interface components {
                     data: components["schemas"]["WorkspaceInvitation"][];
                     next_before: components["schemas"]["NullableCursor"];
                 };
+            };
+        };
+        /** @description The updated shared workspace. */
+        UpdatedSharedWorkspace: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["SharedWorkspace"];
             };
         };
         /** @description The persona skill chosen for each text. */
@@ -10575,28 +11913,7 @@ export interface components {
                 "application/json": components["schemas"]["AgentGuide"];
             };
         };
-        /** @description The project's autopilots, newest first. */
-        ListProjectAutopilots: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    data: components["schemas"]["Autopilot"][];
-                    next_before: components["schemas"]["NullableCursor"];
-                };
-            };
-        };
-        /** @description The autopilot. */
-        ProjectAutopilot: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Autopilot"];
-            };
-        };
-        /** @description The project's changelog publishing. */
+        /** @description The team's changelog publishing. */
         ChangelogPublishingResponse: {
             headers: {
                 [name: string]: unknown;
@@ -10650,7 +11967,26 @@ export interface components {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["Connection"];
+                "application/json": components["schemas"]["Connection"] | components["schemas"]["ConnectionCapabilities"];
+            };
+        };
+        /** @description Pending questions grouped by feature or task, newest first. */
+        ListDecisions: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["DecisionGroup"][];
+                    /** @description Pass as before for the next page. */
+                    next_before: string | null;
+                    coverage: {
+                        /** @description Kinds of work covered. */
+                        includes: string[];
+                        /** @description Some teams, repositories or pending decisions could not be checked. */
+                        partial: boolean;
+                    };
+                };
             };
         };
         /** @description Up to 25 project events and the next page cursor. */
@@ -10663,6 +11999,39 @@ export interface components {
                     data: components["schemas"]["ProjectEvent"][];
                     next_before: components["schemas"]["NullableCursor"];
                 };
+            };
+        };
+        /** @description The builds in request order. */
+        FeaturePlanRuns: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["FeaturePlanRun"][];
+                    next_before: components["schemas"]["NullableCursor"];
+                };
+            };
+        };
+        /** @description The feature's pull requests, oldest first. */
+        ListFeaturePullRequests: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["FeaturePullRequest"][];
+                    next_before: components["schemas"]["NullableCursor"];
+                };
+            };
+        };
+        /** @description The feature’s working spec. */
+        FeatureSpecResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["FeatureSpec"];
             };
         };
         /** @description Normalized capture inputs. */
@@ -10719,14 +12088,14 @@ export interface components {
                 "application/json": components["schemas"]["Completion"];
             };
         };
-        /** @description Up to 25 briefs, newest first, and the next page cursor. */
+        /** @description Up to 25 feature summaries and the next page cursor. */
         ListFeatures: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
                 "application/json": {
-                    data: components["schemas"]["Feature"][];
+                    data: components["schemas"]["FeatureSummary"][];
                     next_before: components["schemas"]["NullableCursor"];
                 };
             };
@@ -10740,13 +12109,22 @@ export interface components {
                 "application/json": components["schemas"]["Feature"];
             };
         };
+        /** @description The recorded evidence for one build and any gaps. */
+        GetFeatureMergeReadiness: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["MergeReadiness"];
+            };
+        };
         /** @description The feature. */
         GetFeature: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["FeatureDetail"];
+                "application/json": components["schemas"]["FeatureDetail"] | components["schemas"]["FeatureOverview"];
             };
         };
         /** @description The restored feature. */
@@ -10764,7 +12142,7 @@ export interface components {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["Feature"];
+                "application/json": components["schemas"]["FeatureDetail"];
             };
         };
         /** @description Up to 25 brief revisions, newest first, and the next page cursor. */
@@ -10836,31 +12214,13 @@ export interface components {
                 "application/json": components["schemas"]["CodeReviewInspection"];
             };
         };
-        /** @description The requested review. */
+        /** @description The requested review, or the started review loop with until_clean. */
         RequestCodeReview: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["CodeReview"];
-            };
-        };
-        /** @description Review loop inputs and blockers. */
-        InspectReviewLoop: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["ReviewLoopInspection"];
-            };
-        };
-        /** @description The started review loop. */
-        StartReviewLoop: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["ReviewLoop"];
+                "application/json": components["schemas"]["CodeReviewRequest"];
             };
         };
         /** @description Outcome inputs and permitted actions. */
@@ -10929,7 +12289,7 @@ export interface components {
                 "application/json": components["schemas"]["FeedbackReviewer"];
             };
         };
-        /** @description The project's goals, newest first. */
+        /** @description The goals, newest first. */
         ListProjectGoals: {
             headers: {
                 [name: string]: unknown;
@@ -10990,8 +12350,8 @@ export interface components {
                 "application/json": components["schemas"]["ProjectEntrySkillBundle"];
             };
         };
-        /** @description The saved project instructions. */
-        UpdatedProjectInstructions: {
+        /** @description The saved instructions. */
+        UpdatedInstructions: {
             headers: {
                 [name: string]: unknown;
             };
@@ -11000,7 +12360,7 @@ export interface components {
             };
         };
         /** @description The saved correction. */
-        CreatedProjectContextCorrection: {
+        CreatedContextCorrection: {
             headers: {
                 [name: string]: unknown;
             };
@@ -11008,8 +12368,8 @@ export interface components {
                 "application/json": components["schemas"]["ContextCorrection"];
             };
         };
-        /** @description The project's usage. */
-        GetProjectUsage: {
+        /** @description The usage. */
+        GetUsage: {
             headers: {
                 [name: string]: unknown;
             };
@@ -11017,52 +12377,40 @@ export interface components {
                 "application/json": components["schemas"]["ProjectUsage"];
             };
         };
-        /** @description The accessible projects. */
-        ListWorkProjects: {
+        /** @description The default agent. */
+        SetDefaultAgent: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": {
-                    data: components["schemas"]["Project"][];
-                    next_before: components["schemas"]["NullableCursor"];
-                };
+                "application/json": components["schemas"]["DefaultAgent"];
             };
         };
-        /** @description The project. */
-        GetWorkProject: {
+        /** @description The current feature. */
+        GetCurrentFeature: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["Project"];
+                "application/json": components["schemas"]["CurrentFeature"];
             };
         };
-        /** @description The project with its default agent. */
-        SetProjectDefaultAgent: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Project"];
-            };
-        };
-        /** @description The project with its new current_feature_id. */
+        /** @description The new current feature. */
         SetCurrentFeature: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["Project"];
+                "application/json": components["schemas"]["Feature"];
             };
         };
-        /** @description Up to 10 repositories per page, within a 256 KiB response. */
-        GetWorkProjectContext: {
+        /** @description The run gating the pull request. */
+        CreatePullRequestAdoption: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["ProjectContext"];
+                "application/json": components["schemas"]["RunDetail"];
             };
         };
         /** @description The repository's connection status and management path. */
@@ -11092,8 +12440,8 @@ export interface components {
                 "application/json": components["schemas"]["RunnerRequest"];
             };
         };
-        /** @description The project's active trust policies, newest first. */
-        ListProjectRunnerTrustPolicies: {
+        /** @description The active trust policies, oldest first. */
+        ListRunnerTrustPolicies: {
             headers: {
                 [name: string]: unknown;
             };
@@ -11105,7 +12453,7 @@ export interface components {
             };
         };
         /** @description The trusted GitHub Actions workflow. */
-        ProjectRunnerTrustPolicy: {
+        RunnerTrustPolicyResponse: {
             headers: {
                 [name: string]: unknown;
             };
@@ -11349,72 +12697,6 @@ export interface components {
                 "application/json": components["schemas"]["RunStepDiff"];
             };
         };
-        /** @description The project's schedules. */
-        ListProjectSchedules: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    data: components["schemas"]["MaintenanceSchedule"][];
-                    next_before: components["schemas"]["NullableCursor"];
-                };
-            };
-        };
-        /** @description The schedule's findings. */
-        ListProjectScheduleFindings: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    data: components["schemas"]["MaintenanceFinding"][];
-                    next_before: components["schemas"]["NullableCursor"];
-                };
-            };
-        };
-        /** @description The schedule. */
-        ProjectSchedule: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["MaintenanceSchedule"];
-            };
-        };
-        /** @description The repository's ship runners, oldest first. */
-        ListShipRunners: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    data: components["schemas"]["ShipRunner"][];
-                    next_before: components["schemas"]["NullableCursor"];
-                };
-            };
-        };
-        /** @description The ship runner. */
-        ShipRunner: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["ShipRunner"];
-            };
-        };
-        /** @description The project's shipping teams. */
-        ListShippingTeams: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    data: components["schemas"]["ShippingTeam"][];
-                    next_before: components["schemas"]["NullableCursor"];
-                };
-            };
-        };
         /** @description The task run. */
         CreateTask: {
             headers: {
@@ -11441,8 +12723,10 @@ export interface components {
         ConfirmDeletion: string;
         /** @description UUID the runner journaled for the claim. */
         RunnerReviewClaimRequestKey: string;
-        /** @description Project ID or name. */
-        PersonaMemoryProject: string;
+        /** @description drain lets running attempts finish; stop stops them. */
+        RunnerDeleteMode: "drain" | "stop";
+        /** @description workspace/slug or the repository's public ID. */
+        PersonaMemoryRepository: string;
         /** @description Only memories with this status. */
         PersonaMemoryStatus: "active" | "retired" | "superseded";
         /** @description Only memories about this skill, such as rails. */
@@ -11465,8 +12749,12 @@ export interface components {
         PersonaDiffFrom: string;
         /** @description Newer version; the latest when omitted. */
         PersonaDiffTo: components["schemas"]["PersonaVersionNumber"];
-        /** @description Workspace or team reference. */
-        ProjectListWorkspace: string;
+        /** @description workspace/slug or the repository's public ID. */
+        RepositoryReference: string;
+        /** @description Workspace handle or public ID. */
+        RepositoryListWorkspace: string;
+        /** @description workspace/team or a team public ID. */
+        RepositoryListTeam: string;
         /** @description ID or slug of the workspace, or ~ for your personal workspace. */
         WorkspaceReference: string;
         /** @description Workspace handle or public ID for workspace scope. */
@@ -11479,12 +12767,16 @@ export interface components {
         MemberWorkspace: string;
         /** @description Cursor for the next page of the workspace roster. */
         MemberBefore: components["schemas"]["Cursor"];
-        /** @description Shared workspace handle or public ID. */
-        TeamListWorkspace: string;
         /** @description Workspace handle. */
         SharedWorkspaceHandle: string;
         /** @description Username of a workspace member. */
         SharedWorkspaceMemberUsername: string;
+        /** @description Feature public ID. */
+        TrackingFeature: string;
+        /** @description workspace/team or a team public ID. */
+        TeamReference: string;
+        /** @description Workspace handle or public ID. */
+        TeamListWorkspace: string;
         /** @description Workflow kind. */
         WorkflowDefaultKind: "feature";
         /** @description Release version, such as 0.3.0. */
@@ -11497,34 +12789,50 @@ export interface components {
         RunnerDiffChunkIndex: string;
         /** @description ID of one of this runner's bindings. */
         RunnerBindingId: string;
+        /** @description Why the repository is dropped. */
+        FeatureRepositoryDropReason: string;
         /** @description The feature's version from a fresh read. */
         ExpectedVersion: string;
+        /** @description Include only changes in this feature thread. */
+        FeatureThread: string;
+        /** @description Case-insensitive title substring. */
+        FeatureTitle: string;
+        /** @description Feature number within the team or personal workspace. */
+        FeatureNumber: string;
+        /** @description Brief status, independent of delivery. */
+        FeatureStatus: "queued" | "needs_decision" | "deferred" | "rejected" | "completed";
+        /** @description Number of results as a string from 1 to 25. */
+        FeatureLimit: string;
+        /** @description summary for progress and next_step, detail for evidence and feedback, inbox for placement and activity. */
+        FeatureDetailView: "summary" | "detail" | "inbox";
         /** @description inbox adds placement and activity summaries. */
         FeatureView: "inbox";
+        /** @description Team ID or slug, when the workspace has several. */
+        WorkspaceTeam: string;
+        /** @description Repository ID or slug, when the team or workspace has several. */
+        RepositoryChoice: string;
         RunId: string;
         RunDecisionId: string;
         RunStepId: string;
         /** @description Imported feedback version ID. */
         ReviewFeedbackVersionId: string;
-        /** @description The schedule's revision from a fresh read. */
-        ExpectedRevision: string;
-        /** @description ID of the project. */
-        ProjectId: string;
-        /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+        /** @description Feature public ID. */
         FeatureId: string;
-        /** @description A repository in the project. Leave it out for the project's workflow. */
-        WorkflowRepository: string;
+        /** @description Team whose override to use, when several teams have the repository. */
+        WorkflowTeam: string;
         /** @description The override revision from a fresh read. */
         WorkflowExpectedRevision: string;
-        /** @description Kind of work the workflow runs. Only feature today. */
+        /** @description Kind of work for the workspace default. */
         WorkflowKind: "feature";
+        /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+        ProjectWorkflowKind: "feature" | "investigation";
     };
     requestBodies: {
         UpdateRunner: {
             content: {
                 "application/json": {
                     runner: {
-                        max_concurrent_steps: number;
+                        sharing: components["schemas"]["RunnerSharing"];
                     };
                 };
             };
@@ -11559,7 +12867,63 @@ export interface components {
                 };
             };
         };
-        CheckProjectRepository: {
+        StartGardening: {
+            content: {
+                "application/json": {
+                    gardening: {
+                        /** @description A unique key for this request. Reuse it only to recover the same pass. */
+                        request_key: string;
+                        /** @description One question to investigate. */
+                        focus?: string;
+                        /** @description A connected runner's public ID. */
+                        runner_id?: string;
+                        /** @description The team to use when several have this repository. */
+                        team_id?: string;
+                        /** @description Sources required to answer the question. */
+                        required_mcp?: string[];
+                    };
+                };
+            };
+        };
+        TriageGardeningFinding: {
+            content: {
+                "application/json": {
+                    triage: {
+                        request_key: string;
+                        expected_version: number;
+                        /** @description The result shown in garden show. */
+                        result_id: string;
+                        /** @enum {string} */
+                        status: "retained" | "deferred" | "dismissed";
+                        /** @description Give a reason to defer or dismiss. */
+                        note?: string;
+                        /**
+                         * Format: date
+                         * @description Choose a future date when deferring.
+                         */
+                        reconsider_on?: string;
+                    };
+                };
+            };
+        };
+        UpdateRepositoryGardening: {
+            content: {
+                "application/json": {
+                    gardening: {
+                        /** @enum {string} */
+                        operation: "enable" | "pause" | "resume" | "revoke";
+                        request_key: string;
+                        /** @description Your completed manual pass to enable. */
+                        pass_id?: string;
+                        /** @description The settings you accepted when enabling or resuming. */
+                        definition_digest?: string;
+                        /** @description The grant to pause, resume or revoke. */
+                        grant_id?: string;
+                    };
+                };
+            };
+        };
+        CheckRepository: {
             content: {
                 "application/json": {
                     github_repository: {
@@ -11569,7 +12933,7 @@ export interface components {
                 };
             };
         };
-        LinkProjectRepository: {
+        LinkRepository: {
             content: {
                 "application/json": {
                     github_repository: {
@@ -11677,7 +13041,7 @@ export interface components {
                         delivery_blocked?: boolean;
                         /** @description Whether work moved to direct execution. */
                         detached?: boolean;
-                        /** @description ID of the authorized project for feature or run context. */
+                        /** @description ID of the authorized team or personal workspace for feature or run context. */
                         related_project_id?: string;
                         /** @description ID of an authorized feature. */
                         feature_id?: string;
@@ -11691,7 +13055,7 @@ export interface components {
                 };
             };
         };
-        AddProjectRepository: {
+        AddRepository: {
             content: {
                 "application/json": {
                     repository: {
@@ -11701,61 +13065,12 @@ export interface components {
                 };
             };
         };
-        ShareProject: {
+        UpdateRepository: {
             content: {
                 "application/json": {
-                    sharing: {
-                        expected_id: string;
-                        expected_workspace_id: string;
-                        /** @description GitHub login to invite. */
-                        username: string;
-                        email?: string;
-                        /** @description Send true to get the existing membership back when they already belong. */
-                        membership_response?: boolean | string;
-                    };
-                };
-            };
-        };
-        RequestProjectTransfer: {
-            content: {
-                "application/json": {
-                    transfer: {
-                        /** @description Slug of the destination workspace. */
-                        workspace: string;
-                    };
-                };
-            };
-        };
-        ConfirmProjectTransfer: {
-            content: {
-                "application/json": {
-                    transfer: components["schemas"]["ProjectTransferConfirmation"];
-                };
-            };
-        };
-        CreateAccountProject: {
-            content: {
-                "application/json": {
-                    project: {
-                        name: string;
-                        /** @description Shared workspace handle, team reference, personal username, ~ or workspace public ID. */
-                        workspace?: string;
-                        /** @description GitHub repository as OWNER/REPO. */
-                        github?: string;
-                    };
-                };
-            };
-        };
-        UpdateAccountProject: {
-            content: {
-                "application/json": {
-                    project: {
-                        name?: string;
-                        /** @description Whether to keep each step's code for another computer. */
-                        keep_step_code?: boolean;
-                        expected_id: string;
-                        expected_name: string;
-                        expected_qualified_name?: string;
+                    repository: {
+                        /** @description IDs of teams that have the repository whose members may ship; empty for its managers only. */
+                        shipping_team_ids: string[];
                     };
                 };
             };
@@ -11764,11 +13079,41 @@ export interface components {
             content: {
                 "application/json": {
                     checkout: {
-                        repository_id?: string;
                         device_key?: string;
                         path?: string;
                         git_identity?: string;
                         runner_id?: string;
+                    };
+                };
+            };
+        };
+        CreateRepositoryDeployment: {
+            content: {
+                "application/json": {
+                    deployment: {
+                        /**
+                         * @description Reserve before deploying or report a completed rollout.
+                         * @enum {string}
+                         */
+                        operation: "reserve" | "report";
+                        /** @description Full merge commit SHA. */
+                        revision: string;
+                        /** @description Merged pull request number. */
+                        pull_request: number;
+                        /** @description Required rollout evidence for a report. */
+                        note?: string;
+                    };
+                };
+            };
+        };
+        CreateRepositoryMove: {
+            content: {
+                "application/json": {
+                    move: {
+                        /** @description Shared workspace handle or public ID. No team assignment. */
+                        workspace?: string;
+                        /** @description Explicit workspace/team or team public ID. Moves work too. */
+                        team?: string;
                     };
                 };
             };
@@ -11827,22 +13172,54 @@ export interface components {
                 };
             };
         };
+        CreateShipRunner: {
+            content: {
+                "application/json": {
+                    /** @description The computer to deploy from. */
+                    ship_runner: {
+                        /** @description ID of one of your runners connected to this repository. */
+                        runner_id: string;
+                    };
+                };
+            };
+        };
+        UpdateTeamTracking: {
+            content: {
+                "application/json": {
+                    tracking: {
+                        /**
+                         * @description Tracking policy or link for an existing issue.
+                         * @enum {string}
+                         */
+                        mode: "off" | "per_repository" | "central" | "link";
+                        /** @description Destination repository public ID for central or link. */
+                        repository_id?: string;
+                        /** @description Feature public ID for link. */
+                        feature_id?: string;
+                        /** @description Allow anonymous delivery status from readable private repositories in this private central repository. */
+                        share_private_progress?: boolean;
+                        /** @description Existing GitHub issue number for link. */
+                        issue_number?: number;
+                    };
+                };
+            };
+        };
+        RenameTeam: {
+            content: {
+                "application/json": {
+                    rename: {
+                        slug: string;
+                        expected_id: string;
+                        expected_slug: string;
+                    };
+                };
+            };
+        };
         CreateWorkspace: {
             content: {
                 "application/json": {
                     workspace: {
                         slug: string;
-                    };
-                };
-            };
-        };
-        RenameWorkspace: {
-            content: {
-                "application/json": {
-                    workspace: {
-                        slug: string;
-                        expected_id: string;
-                        expected_slug: string;
                     };
                 };
             };
@@ -11877,6 +13254,22 @@ export interface components {
                 "application/json": components["schemas"]["SetWorkflowDefault"];
             };
         };
+        UpdateSharedWorkspace: {
+            content: {
+                "application/json": {
+                    workspace: {
+                        /** @description New display name, independent of the URL */
+                        name?: string;
+                        /** @description Current name from get_workspace, required with name */
+                        expected_name?: string;
+                        /** @description New workspace handle before the slash, keeping old links working */
+                        handle?: string;
+                        /** @description Current reference from get_workspace, required with handle */
+                        expected_handle?: string;
+                    };
+                };
+            };
+        };
         UpdateWritingSkills: {
             content: {
                 "application/json": {
@@ -11895,6 +13288,133 @@ export interface components {
                 "application/json": components["schemas"]["CrashReportEnvelope"];
             };
         };
+        DelegateRunnerAttempt: {
+            content: {
+                "application/json": {
+                    /** @description Idempotency key for this delegation. */
+                    request_key: string;
+                    /** @description Note passed back when this step resumes. */
+                    handoff?: string | null;
+                    /** @description Child steps to spawn under this step. */
+                    children: {
+                        /** @enum {string} */
+                        kind: "investigate" | "build";
+                        prompt: string;
+                        /** @enum {string|null} */
+                        agent?: "claude" | "codex" | "cursor" | "antigravity" | null;
+                    }[];
+                };
+            };
+        };
+        FinishRunnerAttempt: {
+            content: {
+                "application/json": {
+                    /** @description The step's result: status, report, message, cleanup and evidence. */
+                    result: Record<string, never>;
+                    /** @description Commit pushed to the step's code_ref, for a build, revision or conflict fix. */
+                    head_sha?: string;
+                    /** @description Signed IDs from this attempt's upload grants, kept as report assets. */
+                    uploads?: string[];
+                    /**
+                     * @description Why the attempt stopped early: GitHub's rate limit, checks still running, or GitHub refused the merge.
+                     * @enum {string}
+                     */
+                    failure_code?: "github_rate_limited" | "checks_pending" | "github_permission_denied";
+                    /**
+                     * Format: date-time
+                     * @description When to run the attempt again; a later time waits an hour.
+                     */
+                    retry_after?: string;
+                };
+            };
+        };
+        CreateRunnerAttemptHeartbeat: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Stage the attempt just entered.
+                     * @enum {string}
+                     */
+                    phase?: "preparing" | "launching_agent" | "agent_running" | "checking" | "uploading" | "publishing" | "deploying" | "finishing";
+                    /** @description Progress lines for people. */
+                    messages?: string[];
+                    /** @description The agent's session, sent once the agent starts; it can't change. */
+                    agent_session?: {
+                        thread_id: string;
+                        turn_id?: string;
+                        model?: string;
+                    };
+                };
+            };
+        };
+        CreateRunnerAttemptGrant: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "deploy_lease" | "commands" | "release_token" | "upload" | "publication" | "merge";
+                    /** @description Upload: the file's name. */
+                    filename?: string;
+                    /** @description Upload: size in bytes. */
+                    byte_size?: number;
+                    /** @description Upload: base64 MD5 of the file. */
+                    checksum?: string;
+                    /** @description Upload: MIME type. */
+                    content_type?: string;
+                    /** @description Deploy lease: the ship commands in honkzero.yml at the merge. */
+                    deploy?: components["schemas"]["CommandDescription"];
+                    /** @description Deploy lease or commands: the commit that last changed those commands. */
+                    change_sha?: string;
+                    /** @description Commands: the honkzero.yml descriptions this step needs, by kind. */
+                    commands?: {
+                        [key: string]: components["schemas"]["CommandDescription"] | null;
+                    };
+                    /** @description Commands: the commit honkzero.yml was read from. */
+                    source_sha?: string;
+                    /** @description Merge: the default branch's current tip. */
+                    base_sha?: string;
+                    /** @description Deploy lease or commands: the commands on the default branch, when they changed since the read. */
+                    rollout?: {
+                        [key: string]: components["schemas"]["CommandDescription"];
+                    };
+                };
+            };
+        };
+        CreateRunnerPoll: {
+            content: {
+                "application/json": {
+                    cli_version: string;
+                    /** @enum {string} */
+                    os: "darwin" | "linux";
+                    /** @enum {string} */
+                    arch: "arm64" | "amd64";
+                    /** @description Attempts it can start now. */
+                    free_slots: number;
+                    /** @description Signed-in agents. */
+                    agents?: {
+                        key: string;
+                        limited_until?: components["schemas"]["NullableDateTime"];
+                    }[];
+                    /** @description Capabilities such as browser. */
+                    capabilities?: string[];
+                    /** @description Attempts on this machine. */
+                    attempts?: {
+                        attempt_id: string;
+                        /** @enum {string} */
+                        status: "running" | "exited";
+                    }[];
+                };
+            };
+        };
+        CheckDeployRevision: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    check: "main" | "compare" | "rollback" | "history" | "migrations";
+                    /** @description Full SHA of the live commit (compare), approved merge (history) or main (rollback and migrations). */
+                    commit?: string;
+                };
+            };
+        };
         ExchangeRunnerIdentityToken: {
             content: {
                 "application/json": {
@@ -11903,7 +13423,10 @@ export interface components {
                     /** @description GitHub Actions OIDC token. */
                     token: string;
                     repository: components["schemas"]["RunnerCheckout"];
-                    project_id?: string;
+                    /** @description Team public ID the workflow runs for. */
+                    team_id?: string;
+                    /** @description Repository public ID the workflow runs for. */
+                    repository_id?: string;
                     /** @description Only rejoin this job's live session. */
                     reattach?: boolean;
                 };
@@ -11941,13 +13464,12 @@ export interface components {
                     repositories?: components["schemas"]["RunnerCheckouts"];
                     /** @enum {string} */
                     kind?: "device" | "session";
-                    /** @description Project to join. */
-                    project_id: string;
-                    suggested_project_id?: components["schemas"]["SuggestedPairingProject"];
+                    /** @description Team public ID the session works for. */
+                    team_id?: string;
                     suggested_repository_id?: components["schemas"]["SuggestedPairingRepository"];
                     /** @description Suggested session runner public ID or new. */
                     target?: string;
-                    /** @description Suggested session repository public ID. */
+                    /** @description Repository public ID the session works in. */
                     repository_id?: string;
                     /**
                      * @description Suggested session length in hours.
@@ -11973,7 +13495,6 @@ export interface components {
             content: {
                 "application/json": {
                     repositories: components["schemas"]["RunnerCheckouts"];
-                    suggested_project_id?: components["schemas"]["SuggestedPairingProject"];
                     suggested_repository_id?: components["schemas"]["SuggestedPairingRepository"];
                 };
             };
@@ -12040,13 +13561,12 @@ export interface components {
                     /** @description Computer name. */
                     name: string;
                     repositories: components["schemas"]["RunnerCheckouts"];
-                    suggested_project_id?: components["schemas"]["SuggestedPairingProject"];
                     suggested_repository_id?: components["schemas"]["SuggestedPairingRepository"];
-                    /** @description Personal project to use or create. */
-                    project_name: string;
-                    /** @description Choose the project in the browser instead. */
+                    /** @description Team reference to connect to when approving now. */
+                    project_name?: string;
+                    /** @description Choose the team or workspace in the browser. */
                     choose_project?: boolean;
-                    /** @description Connect now without browser approval; needs the Honkzero CLI's own sign-in. */
+                    /** @description Request immediate approval with the CLI’s own sign-in. Pending GitHub checks require browser approval. */
                     approve?: boolean;
                 };
             };
@@ -12064,7 +13584,7 @@ export interface components {
                     /** Format: uuid */
                     request_key: string;
                     /** @description Step kinds this computer runs. Defaults to agent steps. */
-                    kinds?: ("build" | "revise" | "investigate" | "design" | "shape" | "shape_review" | "explain" | "task" | "agent_review" | "probe" | "publish" | "merge" | "cleanup" | "keep" | "ship" | "verify" | "merge_check" | "github_signoff" | "team_review")[];
+                    kinds?: ("build" | "revise" | "investigate" | "design" | "shape" | "shape_review" | "explain" | "task" | "agent_review" | "publish" | "merge" | "cleanup" | "keep" | "ship" | "shipped" | "verify" | "merge_check" | "github_signoff" | "team_review" | "preflight")[];
                     /** @constant */
                     run_protocol_version: 1;
                     project_context_version?: number;
@@ -12077,8 +13597,6 @@ export interface components {
                     runtime_skills_version?: number;
                     source_fetch_version?: number;
                     concurrent_steps_version?: number;
-                    /** @description Staged native receipt keys on this runner. */
-                    native_receipts?: components["schemas"]["Sha256"][];
                     /**
                      * @description Whether this computer opens pull requests: on, ask or off.
                      * @enum {string}
@@ -12114,6 +13632,8 @@ export interface components {
             content: {
                 "application/json": {
                     lease_token: string;
+                    /** @description Position of the running hook command, starting at one. */
+                    deploy_item?: number;
                     /** @description Runner features this computer supports, for publication steps. */
                     features?: string[];
                 };
@@ -12166,6 +13686,14 @@ export interface components {
                     features: string[];
                     /** @description MCP servers the run needs. */
                     mcp_servers?: string[] | null;
+                };
+            };
+        };
+        GetRunnerStepBriefImage: {
+            content: {
+                "application/json": {
+                    lease_token: string;
+                    brief_image_id: string;
                 };
             };
         };
@@ -12271,7 +13799,6 @@ export interface components {
             content: {
                 "application/json": {
                     lease_token: string;
-                    /** @description Position 22 is reserved for named Apple Silicon full checks */
                     position: number;
                     size: number;
                     sha256: components["schemas"]["Sha256"];
@@ -12279,35 +13806,12 @@ export interface components {
                 };
             };
         };
-        UploadRunnerStepBundle: {
+        UpdateRunnerStepCodeRef: {
             content: {
                 "application/json": {
                     lease_token: string;
                     claim_epoch?: components["schemas"]["ClaimEpoch"];
-                    base_revision: components["schemas"]["SourceRevision"];
                     head_revision: components["schemas"]["SourceRevision"];
-                    /** @description Size in bytes; over 50 MB is refused without content. */
-                    size: number;
-                    sha256: components["schemas"]["Sha256"];
-                    /** @description Strict Base64 of the bundle. */
-                    content_base64?: string;
-                };
-            };
-        };
-        UploadRunnerStepCheckpointBundle: {
-            content: {
-                "application/json": {
-                    lease_token: string;
-                    claim_epoch?: components["schemas"]["ClaimEpoch"];
-                    base_revision: components["schemas"]["SourceRevision"];
-                    head_revision: components["schemas"]["SourceRevision"];
-                    /** @description Remote commit the step started from. */
-                    source_revision?: components["schemas"]["SourceRevision"];
-                    /** @description Size in bytes; over 50 MB is refused without content. */
-                    size: number;
-                    sha256: components["schemas"]["Sha256"];
-                    /** @description Strict Base64 of the bundle. */
-                    content_base64?: string;
                 };
             };
         };
@@ -12333,10 +13837,17 @@ export interface components {
         UpdateRunnerWorkSettings: {
             content: {
                 "application/json": {
-                    /** @enum {string} */
-                    work_for: "owner" | "project" | "listed";
+                    /**
+                     * @description Required unless max_concurrent_steps is set.
+                     * @enum {string}
+                     */
+                    work_for?: "owner" | "teams" | "listed";
+                    /** @description Steps this runner runs at once. */
+                    max_concurrent_steps?: number;
                     /** @description Honkzero usernames. */
                     teammates?: string[];
+                    /** @description Team IDs; leave out for all of your teams. */
+                    teams?: string[];
                 };
             };
         };
@@ -12363,30 +13874,6 @@ export interface components {
                         sandbox?: "ok" | "unavailable";
                         /** @description Why the sandbox is unavailable. */
                         sandbox_message?: string;
-                    };
-                };
-            };
-        };
-        CreateProjectAutopilot: {
-            content: {
-                "application/json": {
-                    autopilot: {
-                        name: string;
-                        actions: components["schemas"]["AutopilotActions"];
-                        max_runs_per_week: number;
-                        expires_at: components["schemas"]["NullableDateTime"];
-                    };
-                };
-            };
-        };
-        UpdateProjectAutopilot: {
-            content: {
-                "application/json": {
-                    autopilot: {
-                        expected_revision: number;
-                        actions?: components["schemas"]["AutopilotActions"];
-                        max_runs_per_week?: number;
-                        expires_at?: components["schemas"]["NullableDateTime"];
                     };
                 };
             };
@@ -12432,6 +13919,67 @@ export interface components {
                 };
             };
         };
+        CreateFeaturePlan: {
+            content: {
+                "application/json": {
+                    plan: {
+                        /** @description Current revision of the feature in the path. */
+                        expected_version: number;
+                        request_key: components["schemas"]["RequestKey"];
+                        changes: (components["schemas"]["StartRunInputs"] & {
+                            open_pull_request: boolean;
+                        })[];
+                    };
+                };
+            };
+        };
+        CreateFeaturePullRequest: {
+            content: {
+                "application/json": {
+                    pull_request: {
+                        /** @description The feature's version from a fresh read. */
+                        expected_version: number;
+                        /** @description The kept change's step. */
+                        step_id: string;
+                        /** @description That change's revision from a fresh read. */
+                        proposal_revision: string;
+                        title: string;
+                        body: string;
+                    };
+                };
+            };
+        };
+        UpdateFeaturePullRequest: {
+            content: {
+                "application/json": {
+                    pull_request: {
+                        /** @description The feature's version from a fresh read. */
+                        expected_version: number;
+                        /** @description The kept change's step. */
+                        step_id: string;
+                        /** @description That change's revision from a fresh read. */
+                        proposal_revision: string;
+                        /** @description New title; leave out to keep it. */
+                        title?: string;
+                        /** @description New body; leave out to keep it. */
+                        body?: string;
+                    };
+                };
+            };
+        };
+        UpdateFeatureSpec: {
+            content: {
+                "application/json": {
+                    spec: {
+                        /** @description Version of the spec you read. */
+                        expected_version: number;
+                        request_key: components["schemas"]["RequestKey"];
+                        /** @description Complete private spec in Markdown. */
+                        markdown: string;
+                    };
+                };
+            };
+        };
         PrepareFeatureCapture: {
             content: {
                 "application/json": components["schemas"]["CaptureIntent"];
@@ -12446,6 +13994,21 @@ export interface components {
             content: {
                 "application/json": {
                     question: components["schemas"]["FeatureQuestionInputs"];
+                };
+            };
+        };
+        CreateBriefImage: {
+            content: {
+                "application/json": {
+                    brief_image: {
+                        repository_id: string;
+                        name: string;
+                        /** @enum {string} */
+                        content_type: "image/png" | "image/jpeg";
+                        sha256: string;
+                        /** @description Base64-encoded screenshot, up to 2 MiB decoded. */
+                        data: string;
+                    };
                 };
             };
         };
@@ -12502,13 +14065,6 @@ export interface components {
             content: {
                 "application/json": {
                     code_review: components["schemas"]["CodeReviewInputs"];
-                };
-            };
-        };
-        StartReviewLoop: {
-            content: {
-                "application/json": {
-                    review_loop: components["schemas"]["ReviewLoopInputs"];
                 };
             };
         };
@@ -12581,29 +14137,29 @@ export interface components {
                     /** @description Your team review opt-in. */
                     approver: {
                         /**
-                         * @description Everyone in the project, listed teammates or none.
+                         * @description Everyone in the team, listed teammates or none.
                          * @enum {string}
                          */
-                        approves_for: "project" | "listed" | "none";
+                        approves_for: "team" | "listed" | "none";
                         /** @description Honkzero usernames; only with listed. */
                         teammates?: string[];
                     };
                 };
             };
         };
-        UpdateProjectInstructions: {
+        UpdateInstructions: {
             content: {
-                "application/json": components["schemas"]["UpdateProjectInstructions"];
+                "application/json": components["schemas"]["UpdateInstructions"];
             };
         };
-        CreateProjectContextCorrection: {
+        CreateContextCorrection: {
             content: {
-                "application/json": components["schemas"]["CreateProjectContextCorrection"];
+                "application/json": components["schemas"]["CreateContextCorrection"];
             };
         };
-        SetProjectDefaultAgent: {
+        SetDefaultAgent: {
             content: {
-                "application/json": components["schemas"]["SetProjectDefaultAgent"];
+                "application/json": components["schemas"]["SetDefaultAgent"];
             };
         };
         SetCurrentFeature: {
@@ -12611,10 +14167,17 @@ export interface components {
                 "application/json": components["schemas"]["SetCurrentFeature"];
             };
         };
+        CreatePullRequestAdoption: {
+            content: {
+                "application/json": {
+                    adoption: components["schemas"]["PullRequestAdoptionInputs"];
+                };
+            };
+        };
         CreateRunnerRequest: {
             content: {
                 "application/json": {
-                    /** @description Repository the runner works on, for projects with several. */
+                    /** @description Repository the runner works on, when there are several. */
                     repository_id?: string;
                     /** @description Feature the runner is for. */
                     feature_id?: string;
@@ -12629,13 +14192,13 @@ export interface components {
                 };
             };
         };
-        CreateProjectRunnerTrustPolicy: {
+        CreateRunnerTrustPolicy: {
             content: {
                 "application/json": {
                     /** @description The GitHub Actions workflow to trust. */
                     runner_trust_policy: {
-                        /** @description ID of a project repository linked to GitHub. */
-                        repository_id: string;
+                        /** @description Public ID or slug of a repository here that is linked to GitHub. */
+                        repository: string;
                         /** @description Workflow file in .github/workflows/, such as .github/workflows/deploy.yml. */
                         workflow_path: string;
                         /** @description Exact branch or tag refs a job must run on. Defaults to the default branch. */
@@ -12747,60 +14310,6 @@ export interface components {
                     revision: {
                         /** @description ID of the feedback assessment. */
                         round_id: string;
-                    };
-                };
-            };
-        };
-        CreateProjectSchedule: {
-            content: {
-                "application/json": {
-                    schedule: {
-                        /** @description ID of one of your connected computers in this project. Optional when you have only one. */
-                        runner_binding_id?: string;
-                        /** @description Repository to investigate, to pick your computer for it. Optional when you have only one. */
-                        repository_id?: string;
-                        /** @description ID of an active autopilot that allows investigations. */
-                        autopilot_id: string;
-                        /**
-                         * @description For a missed run: latest_only runs it once when possible; skip waits for the next one.
-                         * @enum {string}
-                         */
-                        catch_up: "latest_only" | "skip";
-                    };
-                };
-            };
-        };
-        UpdateProjectSchedule: {
-            content: {
-                "application/json": {
-                    schedule: {
-                        expected_revision: number;
-                        paused?: boolean;
-                        /** @enum {string} */
-                        catch_up?: "latest_only" | "skip";
-                        autopilot_id?: string;
-                    };
-                };
-            };
-        };
-        CreateShipRunner: {
-            content: {
-                "application/json": {
-                    /** @description The computer to deploy from. */
-                    ship_runner: {
-                        /** @description ID of one of your runners connected to this repository in this project. */
-                        runner_id: string;
-                    };
-                };
-            };
-        };
-        UpdateShippingTeams: {
-            content: {
-                "application/json": {
-                    /** @description The teams whose members may ship. */
-                    shipping_teams: {
-                        /** @description IDs of teams with access to the project; empty for project admins only. */
-                        team_ids: string[];
                     };
                 };
             };
@@ -13153,7 +14662,7 @@ export interface operations {
             path: {
                 /** @description ID or slug of the workspace, or ~ for your personal workspace. */
                 reference: components["parameters"]["WorkspaceReference"];
-                /** @description Kind of work the workflow runs. Only feature today. */
+                /** @description Kind of work for the workspace default. */
                 kind: components["parameters"]["WorkflowKind"];
             };
             cookie?: never;
@@ -13176,7 +14685,7 @@ export interface operations {
             path: {
                 /** @description ID or slug of the workspace, or ~ for your personal workspace. */
                 reference: components["parameters"]["WorkspaceReference"];
-                /** @description Kind of work the workflow runs. Only feature today. */
+                /** @description Kind of work for the workspace default. */
                 kind: components["parameters"]["WorkflowKind"];
             };
             cookie?: never;
@@ -13199,7 +14708,7 @@ export interface operations {
             path: {
                 /** @description ID or slug of the workspace, or ~ for your personal workspace. */
                 reference: components["parameters"]["WorkspaceReference"];
-                /** @description Kind of work the workflow runs. Only feature today. */
+                /** @description Kind of work for the workspace default. */
                 kind: components["parameters"]["WorkflowKind"];
             };
             cookie?: never;
@@ -13207,30 +14716,6 @@ export interface operations {
         requestBody: components["requestBodies"]["SetWorkflowDefault"];
         responses: {
             200: components["responses"]["WorkflowDefaultPreviewResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    listProjectTransfers: {
-        parameters: {
-            query?: {
-                /** @description The next_before value from the previous page. Omit for the first page. */
-                before?: components["parameters"]["Before"];
-            };
-            header?: never;
-            path: {
-                /** @description ID or slug of the workspace, or ~ for your personal workspace. */
-                reference: components["parameters"]["WorkspaceReference"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ProjectTransferPage"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
@@ -13400,7 +14885,7 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
-    renameWorkspace: {
+    updateSharedWorkspace: {
         parameters: {
             query?: never;
             header?: never;
@@ -13410,9 +14895,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["RenameWorkspace"];
+        requestBody: components["requestBodies"]["UpdateSharedWorkspace"];
         responses: {
-            200: components["responses"]["WorkspaceResponse"];
+            200: components["responses"]["UpdatedSharedWorkspace"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
@@ -13840,8 +15325,8 @@ export interface operations {
             query?: {
                 /** @description ID or slug of a team, for its persona. Omit for your own. */
                 workspace?: components["parameters"]["PersonaWorkspace"];
-                /** @description Project ID or name. */
-                project?: components["parameters"]["PersonaMemoryProject"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository?: components["parameters"]["PersonaMemoryRepository"];
                 /** @description Only memories with this status. */
                 status?: components["parameters"]["PersonaMemoryStatus"];
                 /** @description Only memories about this skill, such as rails. */
@@ -13982,6 +15467,8 @@ export interface operations {
                 before?: components["parameters"]["Before"];
                 /** @description ID or slug of a team, for its skills' proposals. */
                 workspace?: components["parameters"]["PersonaProposalWorkspace"];
+                /** @description One pending proposal. */
+                proposal_id?: string;
             };
             header?: never;
             path?: never;
@@ -14164,6 +15651,35 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
+    deleteRunner: {
+        parameters: {
+            query: {
+                /** @description drain lets running attempts finish; stop stops them. */
+                mode: components["parameters"]["RunnerDeleteMode"];
+            };
+            header?: never;
+            path: {
+                runner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
     updateRunner: {
         parameters: {
             query?: never;
@@ -14293,27 +15809,6 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["SharedWorkspaceMemberResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    listTeams: {
-        parameters: {
-            query: {
-                /** @description Shared workspace handle or public ID. */
-                workspace: components["parameters"]["TeamListWorkspace"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["WorkspaceTeamList"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
@@ -14477,7 +15972,8 @@ export interface operations {
             header?: never;
             path: {
                 shared_workspace_id: string;
-                team: string;
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
             };
             cookie?: never;
         };
@@ -14691,94 +16187,395 @@ export interface operations {
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
-    listWorkProjects: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ListWorkProjects"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-        };
-    };
-    listAgentGuides: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ListAgentGuides"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-        };
-    };
-    getAgentGuide: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                guide_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["GetAgentGuide"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-        };
-    };
-    getFeatureById: {
+    getUsage: {
         parameters: {
             query?: {
-                /** @description inbox adds placement and activity summaries. */
-                view?: components["parameters"]["FeatureView"];
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+                /** @description Repository ID or slug, when the team or workspace has several. */
+                repository?: components["parameters"]["RepositoryChoice"];
             };
             header?: never;
             path: {
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["GetFeature"];
+            200: components["responses"]["GetUsage"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    updateInstructions: {
+        parameters: {
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateInstructions"];
+        responses: {
+            200: components["responses"]["UpdatedInstructions"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getEntrySkill: {
+        parameters: {
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+                /** @description Repository ID or slug, when the team or workspace has several. */
+                repository?: components["parameters"]["RepositoryChoice"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["GetProjectEntrySkill"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
-    getRunById: {
+    inspectReadiness: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+                /** @description Repository ID or slug, when the team or workspace has several. */
+                repository?: components["parameters"]["RepositoryChoice"];
+                require_writable?: "true" | "false";
+                require_launchable?: "true" | "false";
+            };
             header?: never;
             path: {
-                run_id: components["parameters"]["RunId"];
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["GetRun"];
+            /** @description Readiness checks and browser management paths. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReadiness"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    setDefaultAgent: {
+        parameters: {
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SetDefaultAgent"];
+        responses: {
+            200: components["responses"]["SetDefaultAgent"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getCurrentFeature: {
+        parameters: {
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["GetCurrentFeature"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    setCurrentFeature: {
+        parameters: {
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SetCurrentFeature"];
+        responses: {
+            200: components["responses"]["SetCurrentFeature"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listProjectGoalMeasurements: {
+        parameters: {
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListProjectGoalMeasurements"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listProjectGoals: {
+        parameters: {
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListProjectGoals"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createProjectGoal: {
+        parameters: {
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateProjectGoal"];
+        responses: {
+            201: components["responses"]["ProjectGoal"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getProjectGoal: {
+        parameters: {
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ProjectGoal"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    updateProjectGoal: {
+        parameters: {
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateProjectGoal"];
+        responses: {
+            200: components["responses"]["ProjectGoal"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createRunnerRequest: {
+        parameters: {
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+                /** @description Repository ID or slug, when the team or workspace has several. */
+                repository?: components["parameters"]["RepositoryChoice"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateRunnerRequest"];
+        responses: {
+            201: components["responses"]["CreateRunnerRequest"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createRepository: {
+        parameters: {
+            query?: {
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["AddRepository"];
+        responses: {
+            201: components["responses"]["AddedRepositoryResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getTeamTracking: {
+        parameters: {
+            query?: {
+                /** @description Feature public ID. */
+                feature_id?: components["parameters"]["TrackingFeature"];
+            };
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TeamTrackingResponse"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
@@ -14787,14 +16584,473 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
+    updateTeamTracking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateTeamTracking"];
+        responses: {
+            200: components["responses"]["TeamTrackingResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    deleteTeamRepository: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listTeamWritingSkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["WritingSkillList"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    updateTeamWritingSkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateWritingSkills"];
+        responses: {
+            200: components["responses"]["WritingSkillList"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getTeamApprover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ProjectApproverResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    updateTeamApprover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateProjectApprover"];
+        responses: {
+            200: components["responses"]["ProjectApproverResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createChangelogEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateChangelogEntry"];
+        responses: {
+            201: components["responses"]["ChangelogEntryResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getTeamChangelogEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                changelog_entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ChangelogEntryResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createChangelogPublication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                changelog_entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ChangelogEntryResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getChangelogPublishing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ChangelogPublishingResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    updateChangelogPublishing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateChangelogPublishing"];
+        responses: {
+            200: components["responses"]["ChangelogPublishingResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getTeamWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+                kind: components["parameters"]["ProjectWorkflowKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Workflow"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    setTeamWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+                kind: components["parameters"]["ProjectWorkflowKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SetWorkflow"];
+        responses: {
+            200: components["responses"]["Workflow"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    deleteTeamWorkflow: {
+        parameters: {
+            query: {
+                /** @description The override revision from a fresh read. */
+                expected_revision: components["parameters"]["WorkflowExpectedRevision"];
+                /** @description The override's revision key. */
+                expected_revision_key?: string;
+                /** @description The inherited revision's key. */
+                expected_fallback_key?: string;
+            };
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+                kind: components["parameters"]["ProjectWorkflowKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Workflow"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    previewTeamWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+                kind: components["parameters"]["ProjectWorkflowKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SetWorkflow"];
+        responses: {
+            200: components["responses"]["Workflow"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getRepositoryWorkflow: {
+        parameters: {
+            query?: {
+                /** @description Team whose override to use, when several teams have the repository. */
+                team?: components["parameters"]["WorkflowTeam"];
+            };
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+                /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+                kind: components["parameters"]["ProjectWorkflowKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Workflow"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    setRepositoryWorkflow: {
+        parameters: {
+            query?: {
+                /** @description Team whose override to use, when several teams have the repository. */
+                team?: components["parameters"]["WorkflowTeam"];
+            };
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+                /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+                kind: components["parameters"]["ProjectWorkflowKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SetWorkflow"];
+        responses: {
+            200: components["responses"]["Workflow"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    deleteRepositoryWorkflow: {
+        parameters: {
+            query: {
+                /** @description Team whose override to use, when several teams have the repository. */
+                team?: components["parameters"]["WorkflowTeam"];
+                /** @description The override revision from a fresh read. */
+                expected_revision: components["parameters"]["WorkflowExpectedRevision"];
+                /** @description The override's revision key. */
+                expected_revision_key?: string;
+                /** @description The inherited revision's key. */
+                expected_fallback_key?: string;
+            };
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+                /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+                kind: components["parameters"]["ProjectWorkflowKind"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Workflow"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    previewRepositoryWorkflow: {
+        parameters: {
+            query?: {
+                /** @description Team whose override to use, when several teams have the repository. */
+                team?: components["parameters"]["WorkflowTeam"];
+            };
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+                /** @description Choose feature for delivery or investigation for read-only work, including Gardening. */
+                kind: components["parameters"]["ProjectWorkflowKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["SetWorkflow"];
+        responses: {
+            200: components["responses"]["Workflow"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
     inspectRepositoryConnection: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
             };
             cookie?: never;
         };
@@ -14805,20 +17061,20 @@ export interface operations {
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
-    linkProjectRepository: {
+    linkRepository: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["LinkProjectRepository"];
+        requestBody: components["requestBodies"]["LinkRepository"];
         responses: {
             200: components["responses"]["LinkedRepositoryResponse"];
             400: components["responses"]["Error"];
@@ -14830,14 +17086,472 @@ export interface operations {
             503: components["responses"]["Error"];
         };
     };
+    checkRepository: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CheckRepository"];
+        responses: {
+            200: components["responses"]["RepositoryCheckResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listFeedbackReviewers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListFeedbackReviewers"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createFeedbackReviewer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateFeedbackReviewer"];
+        responses: {
+            201: components["responses"]["FeedbackReviewer"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    deleteFeedbackReviewer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+                reviewer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createContextCorrection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateContextCorrection"];
+        responses: {
+            201: components["responses"]["CreatedContextCorrection"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listRepositoryCheckouts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["RepositoryCheckoutList"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createRepositoryCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateRepositoryCheckout"];
+        responses: {
+            201: components["responses"]["RepositoryCheckoutResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getRunnerRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["GetRunnerRequest"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    deleteRepositoryCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                checkout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TeamResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    renameTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["RenameTeam"];
+        responses: {
+            200: components["responses"]["TeamResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getTeamContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TeamContextResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    restoreTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TeamResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listTeams: {
+        parameters: {
+            query?: {
+                /** @description Workspace handle or public ID. */
+                workspace?: components["parameters"]["TeamListWorkspace"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TeamList"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listRepositoryDeployments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListRepositoryDeployments"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createRepositoryDeployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateRepositoryDeployment"];
+        responses: {
+            201: components["responses"]["RepositoryDeployment"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getRepositoryGardening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["RepositoryGardeningResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    startGardening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["StartGardening"];
+        responses: {
+            201: components["responses"]["GardeningPassResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    updateRepositoryGardening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateRepositoryGardening"];
+        responses: {
+            200: components["responses"]["RepositoryGardeningResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listGardeningFindings: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+            };
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["GardeningFindingPage"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    updateGardeningFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+                finding: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["TriageGardeningFinding"];
+        responses: {
+            200: components["responses"]["GardeningHistoryResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
     listShipRunners: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
             };
             cookie?: never;
         };
@@ -14846,8 +17560,10 @@ export interface operations {
             200: components["responses"]["ListShipRunners"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     createShipRunner: {
@@ -14855,9 +17571,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
             };
             cookie?: never;
         };
@@ -14877,9 +17592,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
                 runner_id: string;
             };
             cookie?: never;
@@ -14901,40 +17615,19 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
-    listFeedbackReviewers: {
+    getRepository: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["ListFeedbackReviewers"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-        };
-    };
-    createFeedbackReviewer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CreateFeedbackReviewer"];
-        responses: {
-            201: components["responses"]["FeedbackReviewer"];
+            200: components["responses"]["RepositoryResponse"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
@@ -14943,15 +17636,13 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
-    deleteFeedbackReviewer: {
+    deleteRepository: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
-                reviewer_id: string;
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
             };
             cookie?: never;
         };
@@ -14972,38 +17663,40 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
-    listShippingTeams: {
+    updateRepository: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateRepository"];
+        responses: {
+            200: components["responses"]["RepositoryResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getRepositoryContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["ListShippingTeams"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-        };
-    };
-    updateShippingTeams: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UpdateShippingTeams"];
-        responses: {
-            200: components["responses"]["ListShippingTeams"];
+            200: components["responses"]["RepositoryContextResponse"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
@@ -15012,946 +17705,23 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
-    listProjectWritingSkills: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["WritingSkillList"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-        };
-    };
-    updateProjectWritingSkills: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UpdateWritingSkills"];
-        responses: {
-            200: components["responses"]["WritingSkillList"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    createChangelogEntry: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CreateChangelogEntry"];
-        responses: {
-            201: components["responses"]["ChangelogEntryResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    getProjectChangelogEntry: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                changelog_entry_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ChangelogEntryResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-        };
-    };
-    createChangelogPublication: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                changelog_entry_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ChangelogEntryResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    getChangelogPublishing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ChangelogPublishingResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    updateChangelogPublishing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UpdateChangelogPublishing"];
-        responses: {
-            200: components["responses"]["ChangelogPublishingResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    getProjectUsage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["GetProjectUsage"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    getWorkProjectContext: {
+    listRepositories: {
         parameters: {
             query?: {
-                /** @description The next_before repository ID from the previous page. Omit for the first page. */
-                before?: string;
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["GetWorkProjectContext"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    updateProjectInstructions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UpdateProjectInstructions"];
-        responses: {
-            200: components["responses"]["UpdatedProjectInstructions"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    createProjectContextCorrection: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CreateProjectContextCorrection"];
-        responses: {
-            201: components["responses"]["CreatedProjectContextCorrection"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    getProjectEntrySkill: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["GetProjectEntrySkill"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            503: components["responses"]["Error"];
-        };
-    };
-    inspectProjectReadiness: {
-        parameters: {
-            query?: {
-                require_writable?: "true" | "false";
-                require_launchable?: "true" | "false";
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Readiness checks and browser management paths. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectReadiness"];
-                };
-            };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    setWorkProjectDefaultAgent: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["SetProjectDefaultAgent"];
-        responses: {
-            200: components["responses"]["SetProjectDefaultAgent"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    setCurrentFeature: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["SetCurrentFeature"];
-        responses: {
-            200: components["responses"]["SetCurrentFeature"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    getProjectApprover: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ProjectApproverResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-        };
-    };
-    updateProjectApprover: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UpdateProjectApprover"];
-        responses: {
-            200: components["responses"]["ProjectApproverResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    getWorkProjectWorkflow: {
-        parameters: {
-            query?: {
-                /** @description A repository in the project. Leave it out for the project's workflow. */
-                repository_id?: components["parameters"]["WorkflowRepository"];
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Kind of work the workflow runs. Only feature today. */
-                kind: components["parameters"]["WorkflowKind"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["Workflow"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    setWorkProjectWorkflow: {
-        parameters: {
-            query?: {
-                /** @description A repository in the project. Leave it out for the project's workflow. */
-                repository_id?: components["parameters"]["WorkflowRepository"];
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Kind of work the workflow runs. Only feature today. */
-                kind: components["parameters"]["WorkflowKind"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["SetWorkflow"];
-        responses: {
-            200: components["responses"]["Workflow"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    deleteWorkProjectRepositoryWorkflow: {
-        parameters: {
-            query: {
-                /** @description A repository in the project. Leave it out for the project's workflow. */
-                repository_id?: components["parameters"]["WorkflowRepository"];
-                /** @description The override revision from a fresh read. */
-                expected_revision: components["parameters"]["WorkflowExpectedRevision"];
-                /** @description The override's revision key. */
-                expected_revision_key?: string;
-                /** @description The inherited revision's key. */
-                expected_fallback_key?: string;
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Kind of work the workflow runs. Only feature today. */
-                kind: components["parameters"]["WorkflowKind"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["Workflow"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    previewWorkProjectWorkflow: {
-        parameters: {
-            query?: {
-                /** @description A repository in the project. Leave it out for the project's workflow. */
-                repository_id?: components["parameters"]["WorkflowRepository"];
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Kind of work the workflow runs. Only feature today. */
-                kind: components["parameters"]["WorkflowKind"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["SetWorkflow"];
-        responses: {
-            200: components["responses"]["Workflow"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    getWorkProject: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["GetWorkProject"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    deleteProjectSchedule: {
-        parameters: {
-            query: {
-                /** @description The schedule's revision from a fresh read. */
-                expected_revision: components["parameters"]["ExpectedRevision"];
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                schedule_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No content. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    updateProjectSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                schedule_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UpdateProjectSchedule"];
-        responses: {
-            200: components["responses"]["ProjectSchedule"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    listProjectScheduleFindings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                schedule_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ListProjectScheduleFindings"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    listProjectSchedules: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ListProjectSchedules"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    createProjectSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CreateProjectSchedule"];
-        responses: {
-            201: components["responses"]["ProjectSchedule"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    revokeProjectAutopilot: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                autopilot_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ProjectAutopilot"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    listProjectAutopilots: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ListProjectAutopilots"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    createProjectAutopilot: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CreateProjectAutopilot"];
-        responses: {
-            201: components["responses"]["ProjectAutopilot"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    updateProjectAutopilot: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                autopilot_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UpdateProjectAutopilot"];
-        responses: {
-            200: components["responses"]["ProjectAutopilot"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    listProjectGoalMeasurements: {
-        parameters: {
-            query?: {
+                /** @description Workspace handle or public ID. */
+                workspace?: components["parameters"]["RepositoryListWorkspace"];
+                /** @description workspace/team or a team public ID. */
+                team?: components["parameters"]["RepositoryListTeam"];
                 /** @description The next_before value from the previous page. Omit for the first page. */
                 before?: components["parameters"]["Before"];
             };
             header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                goal_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["ListProjectGoalMeasurements"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    listProjectGoals: {
-        parameters: {
-            query?: {
-                /** @description The next_before value from the previous page. Omit for the first page. */
-                before?: components["parameters"]["Before"];
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ListProjectGoals"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    createProjectGoal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CreateProjectGoal"];
-        responses: {
-            201: components["responses"]["ProjectGoal"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    getProjectGoal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                goal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ProjectGoal"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    updateProjectGoal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                goal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UpdateProjectGoal"];
-        responses: {
-            200: components["responses"]["ProjectGoal"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    listProjectRunnerTrustPolicies: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ListProjectRunnerTrustPolicies"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    createProjectRunnerTrustPolicy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CreateProjectRunnerTrustPolicy"];
-        responses: {
-            201: components["responses"]["ProjectRunnerTrustPolicy"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    revokeProjectRunnerTrustPolicy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                runner_trust_policy_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No content. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    createRunnerRequest: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CreateRunnerRequest"];
-        responses: {
-            201: components["responses"]["CreateRunnerRequest"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    getRunnerRequest: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                runner_request_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["GetRunnerRequest"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-        };
-    };
-    listProjectEvents: {
-        parameters: {
-            query?: {
-                /** @description The next_before value from the previous page. Omit for the first page. */
-                before?: components["parameters"]["Before"];
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ListProjectEvents"];
+            200: components["responses"]["RepositoryList"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
@@ -15965,8 +17735,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 command_change_id: string;
             };
             cookie?: never;
@@ -15980,6 +17748,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     createCommandChangeApproval: {
@@ -15987,8 +17756,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 command_change_id: string;
             };
             cookie?: never;
@@ -16002,32 +17769,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
-        };
-    };
-    listCommandChanges: {
-        parameters: {
-            query?: {
-                /** @description The next_before value from the previous page. Omit for the first page. */
-                before?: components["parameters"]["Before"];
-                /** @description Only changes with this status. */
-                status?: "pending" | "approved" | "stopped";
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ListCommandChanges"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     getCommandChange: {
@@ -16035,8 +17777,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 command_change_id: string;
             };
             cookie?: never;
@@ -16049,27 +17789,29 @@ export interface operations {
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
-    createTask: {
+    listDecisions: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["CreateTask"];
+        requestBody?: never;
         responses: {
-            201: components["responses"]["CreateTask"];
+            200: components["responses"]["ListDecisions"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     listRunSteps: {
@@ -16080,8 +17822,6 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16095,6 +17835,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     getRunStep: {
@@ -16102,8 +17843,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
                 step_id: components["parameters"]["RunStepId"];
             };
@@ -16118,11 +17857,14 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     getRunStepDiff: {
         parameters: {
             query?: {
+                /** @description Exact changed path for a UTF-8 patch instead of raw pages. */
+                path?: string;
                 /** @description Page number, starting at 1. */
                 page?: string;
                 /** @description Revision from the first page; required after page 1. */
@@ -16130,8 +17872,6 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
                 step_id: components["parameters"]["RunStepId"];
             };
@@ -16146,6 +17886,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     retryRun: {
@@ -16153,8 +17894,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16168,6 +17907,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     listRunContextReinspections: {
@@ -16178,8 +17918,6 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16193,6 +17931,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     createRunContextReinspection: {
@@ -16200,8 +17939,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16215,6 +17952,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     retryRunStep: {
@@ -16222,8 +17960,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
                 step_id: components["parameters"]["RunStepId"];
             };
@@ -16238,6 +17974,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     stopRunStep: {
@@ -16245,8 +17982,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
                 step_id: components["parameters"]["RunStepId"];
             };
@@ -16261,6 +17996,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     stopRun: {
@@ -16268,8 +18004,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16283,6 +18017,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     listRunDecisions: {
@@ -16292,11 +18027,11 @@ export interface operations {
                 before?: components["parameters"]["Before"];
                 /** @description Only decisions at this step of the run. */
                 step_id?: string;
+                /** @description One decision with its choices and note rules while pending. */
+                decision_id?: string;
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16310,6 +18045,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     decideRun: {
@@ -16317,8 +18053,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
                 decision_id: components["parameters"]["RunDecisionId"];
             };
@@ -16334,6 +18068,7 @@ export interface operations {
             409: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     createRunDecisionApproval: {
@@ -16341,8 +18076,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
                 decision_id: components["parameters"]["RunDecisionId"];
             };
@@ -16357,6 +18090,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     listRunFindings: {
@@ -16369,8 +18103,6 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16384,6 +18116,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     dismissRunFinding: {
@@ -16391,8 +18124,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
                 finding_id: string;
             };
@@ -16407,6 +18138,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     listRunReviewFeedback: {
@@ -16419,8 +18151,6 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16434,6 +18164,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     createRunReviewFeedbackRefresh: {
@@ -16441,8 +18172,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16467,8 +18196,6 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16482,6 +18209,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     createRunReviewFeedbackRevision: {
@@ -16489,8 +18217,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16504,6 +18230,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     createRunReviewFeedbackAssessment: {
@@ -16511,8 +18238,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
                 /** @description Imported feedback version ID. */
                 feedback_version_id: components["parameters"]["ReviewFeedbackVersionId"];
@@ -16541,8 +18266,6 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16556,6 +18279,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     getRunUsage: {
@@ -16563,8 +18287,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16578,6 +18300,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     getRunProgress: {
@@ -16585,11 +18308,11 @@ export interface operations {
             query?: {
                 /** @description The next_after value from the previous page. */
                 after?: string;
+                /** @description Start with the latest 50 events. Ignored when after is set. */
+                tail?: "true" | "false";
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16603,6 +18326,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     addRunFeedback: {
@@ -16610,8 +18334,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16625,55 +18347,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
-        };
-    };
-    listRuns: {
-        parameters: {
-            query?: {
-                /** @description The next_before value from the previous page. Omit for the first page. */
-                before?: components["parameters"]["Before"];
-                /** @description Only runs that build this feature. */
-                feature_id?: string;
-                status?: components["schemas"]["RunStatus"];
-                kind?: components["schemas"]["RunKind"];
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ListRuns"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    startRun: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["StartRun"];
-        responses: {
-            201: components["responses"]["StartRun"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     getRun: {
@@ -16681,8 +18355,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16696,6 +18368,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     updateRun: {
@@ -16703,8 +18376,6 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 run_id: components["parameters"]["RunId"];
             };
             cookie?: never;
@@ -16718,49 +18389,71 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
-    prepareFeatureCapture: {
+    getFeatureSpec: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["PrepareFeatureCapture"];
+        requestBody?: never;
         responses: {
-            200: components["responses"]["PrepareFeatureCapture"];
+            200: components["responses"]["FeatureSpecResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    updateFeatureSpec: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateFeatureSpec"];
+        responses: {
+            200: components["responses"]["FeatureSpecResponse"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
-    createFeatureDraft: {
+    createFeaturePlan: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["CreateFeatureDraft"];
+        requestBody: components["requestBodies"]["CreateFeaturePlan"];
         responses: {
-            200: components["responses"]["CreateFeatureDraft"];
-            201: components["responses"]["CreateFeatureDraft"];
+            201: components["responses"]["FeaturePlanRuns"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     prepareFeatureBuild: {
@@ -16768,9 +18461,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -16784,6 +18475,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     listFeatureRevisions: {
@@ -16794,9 +18486,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -16809,6 +18499,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     listFeatureFeedback: {
@@ -16819,9 +18510,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -16834,6 +18523,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     createFeatureFeedback: {
@@ -16841,9 +18531,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -16857,6 +18545,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     createFeatureQuestion: {
@@ -16864,9 +18553,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -16880,6 +18567,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     inspectFeaturePublication: {
@@ -16887,9 +18575,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -16902,6 +18588,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     requestFeaturePublication: {
@@ -16909,9 +18596,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -16925,6 +18610,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     checkFeaturePublicationText: {
@@ -16932,9 +18618,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -16948,6 +18632,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     stopFeaturePublication: {
@@ -16955,9 +18640,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -16971,6 +18654,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     prepareExternalFeatureCompletion: {
@@ -16978,9 +18662,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -16992,6 +18674,7 @@ export interface operations {
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     recordExternalFeatureCompletion: {
@@ -16999,9 +18682,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -17015,6 +18696,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     inspectHumanReview: {
@@ -17022,9 +18704,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -17038,6 +18718,154 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listFeaturePullRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListFeaturePullRequests"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createFeaturePullRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateFeaturePullRequest"];
+        responses: {
+            /** @description The planned pull request. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeaturePullRequest"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getFeaturePullRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+                pull_request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pull request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeaturePullRequestDetail"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    updateFeaturePullRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+                pull_request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateFeaturePullRequest"];
+        responses: {
+            /** @description The pull request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeaturePullRequest"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    deleteFeatureRepository: {
+        parameters: {
+            query: {
+                /** @description Why the repository is dropped. */
+                reason: components["parameters"]["FeatureRepositoryDropReason"];
+            };
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     inspectFeatureOutcome: {
@@ -17045,9 +18873,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -17060,61 +18886,41 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
-    inspectReviewLoop: {
+    getFeatureMergeReadiness: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Current build of one of the feature's repositories. */
+                run_id?: string;
+            };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["InspectReviewLoop"];
+            200: components["responses"]["GetFeatureMergeReadiness"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    startReviewLoop: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["StartReviewLoop"];
-        responses: {
-            201: components["responses"]["StartReviewLoop"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     inspectCodeReview: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Prepare to repeat review and revision until a review is clean. */
+                until_clean?: "true" | "false";
+            };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -17127,6 +18933,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     requestCodeReview: {
@@ -17134,9 +18941,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -17150,6 +18955,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     inspectImplementation: {
@@ -17157,9 +18963,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -17173,6 +18977,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     previewImplementation: {
@@ -17180,9 +18985,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -17196,6 +18999,7 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     restoreFeature: {
@@ -17203,9 +19007,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -17219,66 +19021,20 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
-        };
-    };
-    listFeatures: {
-        parameters: {
-            query?: {
-                /** @description The next_before value from the previous page. Omit for the first page. */
-                before?: components["parameters"]["Before"];
-                /** @description inbox adds placement and activity summaries. */
-                view?: components["parameters"]["FeatureView"];
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ListFeatures"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    createFeature: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CreateFeature"];
-        responses: {
-            201: components["responses"]["CreateFeature"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     getFeature: {
         parameters: {
             query?: {
-                /** @description inbox adds placement and activity summaries. */
-                view?: components["parameters"]["FeatureView"];
+                /** @description summary for progress and next_step, detail for evidence and feedback, inbox for placement and activity. */
+                view?: components["parameters"]["FeatureDetailView"];
+                /** @description Current build of one of the feature's repositories. */
+                run_id?: string;
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
             };
             cookie?: never;
@@ -17290,6 +19046,7 @@ export interface operations {
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     deleteFeature: {
@@ -17300,10 +19057,124 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
+                /** @description Feature public ID. */
                 feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    updateFeature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateFeature"];
+        responses: {
+            200: components["responses"]["UpdateFeature"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    updateFeatureFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Feature public ID. */
+                feature_id: components["parameters"]["FeatureId"];
+                feedback_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateFeatureFeedback"];
+        responses: {
+            200: components["responses"]["UpdateFeatureFeedback"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listTeamRunnerTrustPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListRunnerTrustPolicies"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createTeamRunnerTrustPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateRunnerTrustPolicy"];
+        responses: {
+            201: components["responses"]["RunnerTrustPolicyResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    revokeTeamRunnerTrustPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+                runner_trust_policy_id: string;
             };
             cookie?: never;
         };
@@ -17324,81 +19195,11 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
-    updateFeature: {
+    listWorkspaceRunnerTrustPolicies: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UpdateFeature"];
-        responses: {
-            200: components["responses"]["UpdateFeature"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    updateFeatureFeedback: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                /** @description Feature number within the project or public ID. Without a project, use the public ID. */
-                feature_id: components["parameters"]["FeatureId"];
-                feedback_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UpdateFeatureFeedback"];
-        responses: {
-            200: components["responses"]["UpdateFeatureFeedback"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    requestProjectTransfer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["RequestProjectTransfer"];
-        responses: {
-            201: components["responses"]["ProjectTransferResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    getProjectTransferPreview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 /** @description Workspace handle or public ID. */
                 workspace: components["parameters"]["WorkspaceIdentifier"];
             };
@@ -17406,7 +19207,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["ProjectTransferPreviewResponse"];
+            200: components["responses"]["ListRunnerTrustPolicies"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
@@ -17415,27 +19216,950 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
-    updateProjectTransfer: {
+    createWorkspaceRunnerTrustPolicy: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
                 /** @description Workspace handle or public ID. */
                 workspace: components["parameters"]["WorkspaceIdentifier"];
             };
             cookie?: never;
         };
-        requestBody: components["requestBodies"]["ConfirmProjectTransfer"];
+        requestBody: components["requestBodies"]["CreateRunnerTrustPolicy"];
         responses: {
-            200: components["responses"]["ProjectTransferResponse"];
+            201: components["responses"]["RunnerTrustPolicyResponse"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+        };
+    };
+    revokeWorkspaceRunnerTrustPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                runner_trust_policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listProjectEvents: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListProjectEvents"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listCommandChanges: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+                /** @description Only changes with this status. */
+                status?: "pending" | "approved" | "stopped";
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListCommandChanges"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateTask"];
+        responses: {
+            201: components["responses"]["CreateTask"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listRuns: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+                /** @description Only runs that build this feature. */
+                feature_id?: string;
+                status?: components["schemas"]["RunStatus"];
+                kind?: components["schemas"]["RunKind"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListRuns"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    startRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["StartRun"];
+        responses: {
+            201: components["responses"]["StartRun"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createBriefImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateBriefImage"];
+        responses: {
+            /** @description The uploaded screenshot. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefImage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createPullRequestAdoption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreatePullRequestAdoption"];
+        responses: {
+            201: components["responses"]["CreatePullRequestAdoption"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    prepareFeatureCapture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["PrepareFeatureCapture"];
+        responses: {
+            200: components["responses"]["PrepareFeatureCapture"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createFeatureDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateFeatureDraft"];
+        responses: {
+            200: components["responses"]["CreateFeatureDraft"];
+            201: components["responses"]["CreateFeatureDraft"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listFeatures: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+                /** @description inbox adds placement and activity summaries. */
+                view?: components["parameters"]["FeatureView"];
+                /** @description Team ID or slug, when the workspace has several. */
+                team?: components["parameters"]["WorkspaceTeam"];
+                /** @description Include only changes in this feature thread. */
+                thread_id?: components["parameters"]["FeatureThread"];
+                /** @description Case-insensitive title substring. */
+                title?: components["parameters"]["FeatureTitle"];
+                /** @description Feature number within the team or personal workspace. */
+                number?: components["parameters"]["FeatureNumber"];
+                /** @description Brief status, independent of delivery. */
+                status?: components["parameters"]["FeatureStatus"];
+                /** @description Number of results as a string from 1 to 25. */
+                limit?: components["parameters"]["FeatureLimit"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListFeatures"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createFeature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateFeature"];
+        responses: {
+            201: components["responses"]["CreateFeature"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listTeamEvents: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListProjectEvents"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listTeamCommandChanges: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+                /** @description Only changes with this status. */
+                status?: "pending" | "approved" | "stopped";
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListCommandChanges"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createTeamTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateTask"];
+        responses: {
+            201: components["responses"]["CreateTask"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listTeamRuns: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+                /** @description Only runs that build this feature. */
+                feature_id?: string;
+                status?: components["schemas"]["RunStatus"];
+                kind?: components["schemas"]["RunKind"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListRuns"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createTeamBriefImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateBriefImage"];
+        responses: {
+            /** @description The uploaded screenshot. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefImage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createTeamPullRequestAdoption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreatePullRequestAdoption"];
+        responses: {
+            201: components["responses"]["CreatePullRequestAdoption"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    prepareTeamFeatureCapture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["PrepareFeatureCapture"];
+        responses: {
+            200: components["responses"]["PrepareFeatureCapture"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createTeamFeatureDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateFeatureDraft"];
+        responses: {
+            200: components["responses"]["CreateFeatureDraft"];
+            201: components["responses"]["CreateFeatureDraft"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listTeamFeatures: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+                /** @description inbox adds placement and activity summaries. */
+                view?: components["parameters"]["FeatureView"];
+                /** @description Case-insensitive title substring. */
+                title?: components["parameters"]["FeatureTitle"];
+                /** @description Feature number within the team or personal workspace. */
+                number?: components["parameters"]["FeatureNumber"];
+                /** @description Brief status, independent of delivery. */
+                status?: components["parameters"]["FeatureStatus"];
+                /** @description Number of results as a string from 1 to 25. */
+                limit?: components["parameters"]["FeatureLimit"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListFeatures"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createTeamFeature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/team or a team public ID. */
+                team: components["parameters"]["TeamReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateFeature"];
+        responses: {
+            201: components["responses"]["CreateFeature"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listRepositoryEvents: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListProjectEvents"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listRepositoryCommandChanges: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+                /** @description Only changes with this status. */
+                status?: "pending" | "approved" | "stopped";
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListCommandChanges"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createRepositoryTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateTask"];
+        responses: {
+            201: components["responses"]["CreateTask"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listRepositoryRuns: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+                /** @description Only runs that build this feature. */
+                feature_id?: string;
+                status?: components["schemas"]["RunStatus"];
+                kind?: components["schemas"]["RunKind"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListRuns"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createRepositoryBriefImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateBriefImage"];
+        responses: {
+            /** @description The uploaded screenshot. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefImage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createRepositoryPullRequestAdoption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreatePullRequestAdoption"];
+        responses: {
+            201: components["responses"]["CreatePullRequestAdoption"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    prepareRepositoryFeatureCapture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["PrepareFeatureCapture"];
+        responses: {
+            200: components["responses"]["PrepareFeatureCapture"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createRepositoryFeatureDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateFeatureDraft"];
+        responses: {
+            200: components["responses"]["CreateFeatureDraft"];
+            201: components["responses"]["CreateFeatureDraft"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listRepositoryFeatures: {
+        parameters: {
+            query?: {
+                /** @description The next_before value from the previous page. Omit for the first page. */
+                before?: components["parameters"]["Before"];
+                /** @description inbox adds placement and activity summaries. */
+                view?: components["parameters"]["FeatureView"];
+                /** @description Case-insensitive title substring. */
+                title?: components["parameters"]["FeatureTitle"];
+                /** @description Feature number within the team or personal workspace. */
+                number?: components["parameters"]["FeatureNumber"];
+                /** @description Brief status, independent of delivery. */
+                status?: components["parameters"]["FeatureStatus"];
+                /** @description Number of results as a string from 1 to 25. */
+                limit?: components["parameters"]["FeatureLimit"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListFeatures"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createRepositoryFeature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace handle or public ID. */
+                workspace: components["parameters"]["WorkspaceIdentifier"];
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateFeature"];
+        responses: {
+            201: components["responses"]["CreateFeature"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    createRepositoryTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description workspace/slug or the repository's public ID. */
+                repository: components["parameters"]["RepositoryReference"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateRepositoryMove"];
+        responses: {
+            201: components["responses"]["RepositoryResponse"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listAgentGuides: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListAgentGuides"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getAgentGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guide_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["GetAgentGuide"];
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     claimAgentTerminalHandoff: {
@@ -17468,364 +20192,6 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["BrowserApprovalResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    acceptProjectTransfer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                transfer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ProjectTransferResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    declineProjectTransfer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                transfer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ProjectTransferResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    cancelProjectTransfer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                transfer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ProjectTransferResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    getProjectSharing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ProjectSharingStatusResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    shareProject: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["ShareProject"];
-        responses: {
-            200: components["responses"]["ProjectSharingResponse"];
-            201: components["responses"]["ProjectSharingResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-            429: components["responses"]["Error"];
-            503: components["responses"]["Error"];
-        };
-    };
-    addProjectRepository: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["AddProjectRepository"];
-        responses: {
-            201: components["responses"]["AddedProjectRepositoryResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-            503: components["responses"]["Error"];
-        };
-    };
-    listRepositoryCheckouts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["RepositoryCheckoutList"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    createRepositoryCheckout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CreateRepositoryCheckout"];
-        responses: {
-            201: components["responses"]["RepositoryCheckoutResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    deleteRepositoryCheckout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                checkout_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No content. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    checkProjectRepository: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-                repository_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CheckProjectRepository"];
-        responses: {
-            200: components["responses"]["RepositoryCheckResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-            503: components["responses"]["Error"];
-        };
-    };
-    listAccountProjects: {
-        parameters: {
-            query?: {
-                /** @description The next_before value from the previous page. Omit for the first page. */
-                before?: components["parameters"]["Before"];
-                /** @description Workspace or team reference. */
-                workspace?: components["parameters"]["ProjectListWorkspace"];
-                /** @description Team as WORKSPACE/TEAM or a public ID. Use without workspace. */
-                team?: components["parameters"]["ScopeTeam"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["AccountProjectPage"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    createAccountProject: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["CreateAccountProject"];
-        responses: {
-            201: components["responses"]["AccountProjectResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-            503: components["responses"]["Error"];
-        };
-    };
-    getAccountProject: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["AccountProjectReadResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    deleteAccountProject: {
-        parameters: {
-            query?: {
-                /** @description The name to confirm. Without it, nothing is deleted and the answer lists what goes. */
-                confirm?: components["parameters"]["ConfirmDeletion"];
-            };
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No content. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            409: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    updateAccountProject: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UpdateAccountProject"];
-        responses: {
-            200: components["responses"]["AccountProjectResponse"];
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    restoreAccountProject: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the project. */
-                project_id: components["parameters"]["ProjectId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["AccountProjectResponse"];
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
@@ -18106,6 +20472,98 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
+    signCompanionRelease: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Companion-Revision": string;
+                "X-Companion-Version": string;
+                "X-Companion-Platform": "darwin" | "linux" | "openapi";
+                "X-Companion-Architecture": "arm64" | "amd64" | "none";
+                "X-Companion-SHA256": components["schemas"]["Sha256"];
+                /** @description Base64 Ed25519 signature from the independent rebuild. */
+                "X-Companion-Attestation": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CLI archive up to 32 MiB or public OpenAPI document up to 8 MiB. */
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description The minisign signature. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanionSignature"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    verifyCompanionSignatureGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getDeployRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CheckDeployRevision"];
+        responses: {
+            /** @description The requested revision information. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeployRevision"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
     publishCompanionRelease: {
         parameters: {
             query?: never;
@@ -18119,7 +20577,7 @@ export interface operations {
                 /** @description SHA-256 of the archive. */
                 "X-Companion-SHA256": components["schemas"]["Sha256"];
                 /** @description Base64 of the archive's minisign signature. */
-                "X-Companion-Signature"?: string;
+                "X-Companion-Signature": string;
             };
             path?: never;
             cookie?: never;
@@ -18145,7 +20603,6 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
-            503: components["responses"]["Error"];
         };
     };
     getLatestCompanionRelease: {
@@ -18535,6 +20992,186 @@ export interface operations {
             404: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
+        };
+    };
+    createRunnerPoll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateRunnerPoll"];
+        responses: {
+            /** @description The runner's assignments and directives. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunnerPoll"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createRunnerAttemptGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateRunnerAttemptGrant"];
+        responses: {
+            /** @description The grant. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunnerAttemptGrant"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    startRunnerAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The started attempt and its lease. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunnerAttemptStart"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    createRunnerAttemptHeartbeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: components["requestBodies"]["CreateRunnerAttemptHeartbeat"];
+        responses: {
+            /** @description The attempt's status and lease. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunnerAttemptLease"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    delegateRunnerAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DelegateRunnerAttempt"];
+        responses: {
+            /** @description The delegated attempt and its child steps. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunnerAttemptDelegation"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    finishRunnerAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runner_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["FinishRunnerAttempt"];
+        responses: {
+            /** @description The attempt and step after the result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunnerAttemptFinish"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     readRunnerSkills: {
@@ -18996,6 +21633,35 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
+    getRunnerStepBriefImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: components["parameters"]["RunStepId"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["GetRunnerStepBriefImage"];
+        responses: {
+            /** @description The approved screenshot. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefImageDownload"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            410: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
     uploadRunnerStepAsset: {
         parameters: {
             query?: never;
@@ -19085,7 +21751,7 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
-    getRunnerStepBundle: {
+    updateRunnerStepCodeRef: {
         parameters: {
             query?: never;
             header?: never;
@@ -19094,43 +21760,15 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: components["requestBodies"]["UpdateRunnerStepCodeRef"];
         responses: {
-            /** @description The bundle with its content. */
+            /** @description The recorded code ref. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RunnerStepBundle"];
-                };
-            };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    uploadRunnerStepBundle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                step_id: components["parameters"]["RunStepId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UploadRunnerStepBundle"];
-        responses: {
-            /** @description The stored bundle. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunnerStepBundle"];
+                    "application/json": components["schemas"]["RunnerStepCodeRef"];
                 };
             };
             400: components["responses"]["Error"];
@@ -19140,63 +21778,7 @@ export interface operations {
             410: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
-        };
-    };
-    getRunnerStepCheckpointBundle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                step_id: components["parameters"]["RunStepId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The checkpoint bundle with its content. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunnerStepBundle"];
-                };
-            };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
-        };
-    };
-    uploadRunnerStepCheckpointBundle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                step_id: components["parameters"]["RunStepId"];
-            };
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["UploadRunnerStepCheckpointBundle"];
-        responses: {
-            /** @description The stored checkpoint bundle. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunnerStepBundle"];
-                };
-            };
-            400: components["responses"]["Error"];
-            401: components["responses"]["Error"];
-            403: components["responses"]["Error"];
-            404: components["responses"]["Error"];
-            410: components["responses"]["Error"];
-            413: components["responses"]["Error"];
-            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     uploadRunnerSignoffLog: {
