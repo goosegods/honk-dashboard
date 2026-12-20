@@ -9,3 +9,14 @@ checks:
   - name: build
     command: npm run build
 network: [honkzero.com, registry.npmjs.org]
+
+on:
+  schedule:
+    - cron: "0 9 * * 5"
+      timezone: Europe/Rome
+      run: gardening
+
+gardening:
+  mode: explain
+  skills:
+    - .agents/skills/dashboard-live-reads
