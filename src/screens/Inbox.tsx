@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Marker } from "@/components/ui/marker";
 import { loadInbox, type InboxItem } from "@/lib/inbox";
-import { useAsync } from "@/lib/use-async";
+import { useWork } from "@/lib/use-work";
 
 const sections: { kind: InboxItem["kind"]; title: string }[] = [
   { kind: "decision", title: "Decisions" },
@@ -16,7 +16,7 @@ function Row({ item }: { item: InboxItem }) {
     <li>
       <Card className="flex flex-wrap items-start gap-4 p-4">
         <Marker tone="waiting" label="Waiting on you" />
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 grow basis-56 space-y-1">
           <p className="font-medium wrap-anywhere">{item.title}</p>
           <p className="text-xs text-muted-foreground">{item.project}</p>
           <p className="text-pretty wrap-anywhere">{item.summary}</p>
@@ -34,7 +34,7 @@ function Row({ item }: { item: InboxItem }) {
 }
 
 export function Inbox({ onSignedOut }: { onSignedOut: () => void }) {
-  const { data, error, loading, reload } = useAsync(loadInbox, 30_000, onSignedOut);
+  const { data, count, error, loading, reload } = useWork(loadInbox, onSignedOut);
 
   return (
     <section aria-labelledby="inbox-title" aria-busy={loading} className="space-y-6">
@@ -47,14 +47,14 @@ export function Inbox({ onSignedOut }: { onSignedOut: () => void }) {
         </Button>
       </div>
       {error && <p role="alert" className="text-failed">{error}</p>}
-      {loading && !data && <p className="text-muted-foreground">Loading…</p>}
-      {data && data.projectCount === 0 && (
-        <p>No projects yet. Please connect a repository in Honkzero to see your work here.</p>
+      {loading && !data?.length && <p className="text-muted-foreground">Loading…</p>}
+      {data && !error && !loading && count === 0 && (
+        <p>No workspaces yet. Please connect a repository in Honkzero to see your work here.</p>
       )}
-      {data && data.projectCount > 0 && data.items.length === 0 && <p>Nothing is waiting on you.</p>}
+      {data && !error && !loading && count > 0 && data.length === 0 && <p>Nothing is waiting on you.</p>}
       {data &&
         sections.map(({ kind, title }) => {
-          const items = data.items.filter((item) => item.kind === kind);
+          const items = data.filter((item) => item.kind === kind);
           if (items.length === 0) return null;
           return (
             <div key={kind} className="space-y-3">

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { setWebUrl } from "@/lib/config";
-import { useAsync } from "@/lib/use-async";
+import { describeError } from "@/api/client";
 import { Inbox } from "@/screens/Inbox";
 import { Runs } from "@/screens/Runs";
 import { SignIn } from "@/screens/SignIn";
@@ -16,26 +16,38 @@ function currentScreen(): Screen {
 export function App() {
   const [screen, setScreen] = useState<Screen>(currentScreen);
   const [signedOut, setSignedOut] = useState(false);
-  const session = useAsync(async () => {
-    const response = await fetch("/auth/session");
-    const body = (await response.json()) as { signed_in: boolean; honkzero_url: string };
-    setWebUrl(body.honkzero_url);
-    return body.signed_in;
-  });
-
+  const [session, setSession] = useState<{ signedIn: boolean; error?: string }>();
+  const onSignedOut = useCallback(() => setSignedOut(true), []);
+  useEffect(() => {
+    const controller = new AbortController();
+    const check = async () => {
+      if (controller.signal.aborted) return;
+      try {
+        const response = await fetch("/auth/session", { signal: controller.signal });
+        const body = await response.json();
+        if (controller.signal.aborted) return;
+        setWebUrl(body.honkzero_url);
+        setSession({ signedIn: body.signed_in });
+      } catch (error) {
+        if (!controller.signal.aborted) setSession({ signedIn: false, error: describeError(error) });
+      }
+    };
+    queueMicrotask(check);
+    return () => controller.abort();
+  }, []);
   useEffect(() => {
     const onHashChange = () => setScreen(currentScreen());
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  if (session.loading) return <p className="p-6 text-muted-foreground">Loading…</p>;
-  if (!session.data || signedOut) return <SignIn error={session.error} />;
+  if (!session) return <p className="p-6 text-muted-foreground">Loading…</p>;
+  if (!session.signedIn || signedOut) return <SignIn error={session.error} />;
 
   const Current = screens[screen];
   const signOut = async () => {
-    await fetch("/auth/logout", { method: "POST" });
     setSignedOut(true);
+    await fetch("/auth/logout", { method: "POST" });
   };
 
   return (
@@ -43,7 +55,7 @@ export function App() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">
         Skip to content
       </a>
-      <header className="flex items-center gap-6 border-b border-border bg-card px-6 py-3">
+      <header className="flex items-center gap-2 border-b border-border bg-card px-3 sm:gap-6 sm:px-6 py-3">
         <span className="font-semibold">Honk dashboard</span>
         <nav aria-label="Screens" className="flex flex-1 gap-1">
           {(Object.keys(screens) as Screen[]).map((name) => (
@@ -62,7 +74,7 @@ export function App() {
         </Button>
       </header>
       <main id="main" className="p-6">
-        <Current onSignedOut={() => setSignedOut(true)} />
+        <Current onSignedOut={onSignedOut} />
       </main>
     </div>
   );

@@ -2,6 +2,8 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 export type Tokens = {
+  client_id: string;
+  resource: string;
   access_token: string;
   refresh_token: string | null;
   expires_at: number;
