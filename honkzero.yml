@@ -18,5 +18,6 @@ on:
 
 gardening:
   mode: explain
+  review: [dashboard-live-reads]
   skills:
     - .agents/skills/dashboard-live-reads
