@@ -17,7 +17,5 @@ on:
       run: gardening
 
 gardening:
-  mode: explain
   review: [dashboard-live-reads]
-  skills:
-    - .agents/skills/dashboard-live-reads
+  skills: [dashboard-live-reads]
